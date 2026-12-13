@@ -143,6 +143,7 @@ class MainWindow::RpcHost : public FldigiHost {
   void clearRx() override { w_.clearRx(); w_.rxTextLog_.clear(); }
   void addTx(const std::string& text) override { w_.insertLoggerTxText(text); }
   void clearTx() override { w_.clearUnsentTx(); }
+  std::string contestClicks(const std::string& cursor) const override { return w_.contestClicks_.read(cursor); }
 
   std::string field(Field f) const override {
     if (f == Field::Locator) return w_.ctx_.grid;

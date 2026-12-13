@@ -54,6 +54,7 @@ class FldigiHost {
   virtual void clearRx() = 0;
   virtual void addTx(const std::string& text) = 0;
   virtual void clearTx() = 0;
+  virtual std::string contestClicks(const std::string& cursor) const = 0;
 
   // The log row.
   enum class Field { Call, Name, RstIn, RstOut, Exchange, Locator, Qth };

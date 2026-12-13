@@ -68,6 +68,24 @@ Several programs can use the server at the same time, for example a contest logg
 
 With a logger in charge, the [modem-only view](main-window.md#modem-only-view) (the default; *Preferences → Station*, or **Ctrl+M**) hides gtty's own band buttons, macros and log row.
 
+### Contest Logger double-clicks
+
+This modified build exposes `gtty.get_contest_clicks`, used by Contest Logger.
+Double-click a callsign in a receive pane to send it to the logger, or double-click
+an exchange following `599` or `5NN` on the same line. Up to three words after
+the report are treated as exchange, so check ambiguous text before logging.
+Single clicks retain their usual gtty behavior.
+
+The method takes a string cursor and returns a string beginning
+`v1|SESSION|HEAD|STATUS`, followed by zero or more newline-separated
+`SEQUENCE|call|WORD` or `SEQUENCE|exchange|WORD` entries. The initial empty
+cursor returns `initial` and the current head without old events. Subsequent
+requests use `SESSION:HEAD`; `ok` returns all later events. A changed instance
+or invalid cursor returns `reset`, and a cursor older than the 256-event buffer
+returns `overflow`; both return the current head without replay. Each client
+maintains its own cursor. The XML-RPC server has no authentication; bind it only
+to a trusted interface.
+
 ## Using gtty with TLF
 
 [TLF](https://github.com/Tlf/tlf) is a console contest logger. It has no RTTY modem of its own and normally drives fldigi; gtty takes fldigi's place. TLF is the logger and keeps the keyboard; gtty is the modem and shows the waterfall.
