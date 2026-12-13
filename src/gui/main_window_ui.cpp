@@ -376,6 +376,7 @@ GtkWidget* MainWindow::buildRxPanes() {
     keepSelectionOnAppend(buf);
 
     GtkGesture* click = gtk_gesture_click_new();
+    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(click), GTK_PHASE_CAPTURE);
     g_signal_connect(click, "pressed", G_CALLBACK(onRxClicked), this);
     gtk_widget_add_controller(view, GTK_EVENT_CONTROLLER(click));
     // A word left in the wrong Baudot shift ("QWY" for 126): hovering shows the other
