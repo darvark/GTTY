@@ -16,6 +16,7 @@ struct DemodConfig {
   double sampleRate = 12000.0;   // internal processing rate
   bool atc = true;               // automatic threshold control
   bool afc = true;               // automatic frequency control
+  bool spectralAfc = false;      // experimental wide acquisition before tracking
   double afcRangeHz = 60.0;      // max AFC excursion from the nominal mark frequency
   double filterLengthBits = 1.0; // matched filter length in bit periods
   int matchedWindow = 1;         // 0 boxcar, 1 Hann (raised cosine)
@@ -65,6 +66,8 @@ class RttyDemodulator {
   virtual void process(const float* in, size_t n) = 0;
   virtual void reset() = 0;
   virtual void resetAfc() = 0;
+  // Engines with an independent frequency estimator need not accept a starting offset.
+  virtual void setAfcOffset(double) {}
   virtual DemodStatus status() const = 0;
   // Moves accumulated XY-scope points (mark vs space bandpass outputs) to `out`.
   virtual void takeScope(std::vector<ScopePoint>& out) = 0;

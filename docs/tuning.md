@@ -62,6 +62,13 @@ The scope plots the filtered mark channel against the filtered space channel. A 
 
 With **Net** ticked, the transmitter uses the AFC-tracked tones rather than the nominal ones, so you answer a station exactly on its frequency even if it is a little off yours. Untick Net when you run a frequency and want to stay put.
 
+**Experimental spectral AFC acquisition**, under *Preferences → RTTY → Decoder*, looks
+for a pair of tones within the AFC range before ordinary AFC takes over. It waits for
+three consistent spectra and rejects competing pairs, but can still select another
+station or two unrelated carriers. It searches again after Reset AFC or a retune; the
+codec2 comparison engine uses its own estimator. It is off by default. Check the
+waterfall and AFC offset before transmitting, especially with Net enabled.
+
 ## ATC
 
 **ATC** (automatic threshold control) normalizes the mark and space envelopes by their recent peaks before the decision between them is made. It is what keeps the decoder working through selective fading, where one tone drops while the other holds. Leave it on; the time constant can be tuned per engine in *Preferences → Decoders* (Custom mode).
@@ -73,6 +80,13 @@ The **Squelch** slider mutes decoder output while the signal quality is below th
 ## Notches
 
 Up to four notch filters can be placed on the waterfall with a middle click; they are drawn as marks on the display and removed with another middle click or with **Clear notches** in the menu. Use them on a carrier or a neighboring signal that sits inside the receiver passband. Placing a fifth notch drops the oldest.
+
+The optional **Experimental adaptive interference filter** in *Preferences → RTTY →
+Decoder* uses a delayed LMS predictor to suppress steady carriers. It affects all RTTY
+decoders, the RTTY Skimmer and the waterfall, and is off by default. It can also
+suppress the wanted tones or worsen decoding, even when interference is present:
+compare the received text with it off and prefer a manual notch when possible. It
+has only been tested on simulated signals, not off-air recordings.
 
 ## PSK31 and PSK63
 

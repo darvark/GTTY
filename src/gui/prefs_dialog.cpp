@@ -37,7 +37,7 @@ struct Prefs {
   struct DecRows { GtkWidget *enabled = nullptr, *show = nullptr, *votes = nullptr, *mode = nullptr, *filterBits = nullptr, *window = nullptr, *atcTau = nullptr; };
   std::vector<DecRows> dec;
   GtkWidget *showVote, *voteAbove, *skimmer, *skimmerStep, *skimmerCalls, *radioDec, *radioDecDevice, *radioDecBaud;
-  GtkWidget *baud, *mark, *space, *preset, *stopBits, *variant, *uos, *afcRange, *netTx, *followSideband;
+  GtkWidget *baud, *mark, *space, *preset, *stopBits, *variant, *uos, *afcRange, *spectralAfc, *adaptiveNotch, *netTx, *followSideband;
   bool applyingPreset = false;
   GtkWidget *txMethod, *fskDevice, *fskInvert, *diddle, *afskLevel, *pttViaRig, *txMode, *preamble, *pttLead;
   GtkWidget *pskTxMode, *pskPreamble, *pskPostamble, *pskLevel, *pskCarrier, *pskAfcRange;
@@ -349,6 +349,8 @@ gboolean onCloseRequest(GtkWindow*, gpointer p) {
   s.rtty.variant = selected(pr->variant) == 0 ? BaudotVariant::ITA2 : BaudotVariant::USTTY;
   s.rtty.unshiftOnSpace = active(pr->uos);
   s.afcRangeHz = value(pr->afcRange);
+  s.spectralAfc = active(pr->spectralAfc);
+  s.adaptiveNotch = active(pr->adaptiveNotch);
   s.netTx = active(pr->netTx);
   s.followRigSideband = active(pr->followSideband);
 
@@ -545,6 +547,10 @@ void showPrefsDialog(GtkWidget* parent, Settings& s, std::function<void()> onApp
     pr->uos = toggle(g2, "Unshift on space", s.rtty.unshiftOnSpace);
     GtkWidget* g3 = group(pg, "Decoder");
     pr->afcRange = spin(g3, "AFC range (±Hz)", 10, 300, 10, s.afcRangeHz);
+    pr->spectralAfc = toggle(g3, "Experimental spectral AFC acquisition", s.spectralAfc,
+                             "Find both RTTY tones within the AFC range before tracking. A nearby station may be selected");
+    pr->adaptiveNotch = toggle(g3, "Experimental adaptive interference filter", s.adaptiveNotch,
+                               "Suppress predictable carriers in RTTY, including the Skimmer. May also weaken the wanted signal");
     pr->netTx = toggle(g3, "Net: transmit on received tones", s.netTx);
     GtkWidget* g4 = group(pg, "PSK");
     pr->pskCarrier = spin(g4, "Carrier (Hz)", 200, 3800, 10, s.pskCarrierHz);

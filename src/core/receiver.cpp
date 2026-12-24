@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <chrono>
 
+#include "core/dsp/rtty_acquisition.h"
+
 namespace gtty {
 
 Receiver::Receiver(AudioEngine* engine, EventQueue* events)
@@ -150,11 +152,32 @@ Receiver::~Receiver() { stop(); }
 
 void Receiver::configure(const DemodConfig& base) {
   std::lock_guard<std::mutex> lk(mu_);
+  if (base.params.markFreq != cfg_.params.markFreq || base.params.spaceFreq() != cfg_.params.spaceFreq() ||
+      base.params.baud != cfg_.params.baud || base.afcRangeHz != cfg_.afcRangeHz ||
+      base.spectralAfc != cfg_.spectralAfc || base.afc != cfg_.afc) {
+    acquisitionDone_ = false;
+    acquisitionStable_ = 0;
+  }
   cfg_ = base;
   cfg_.sampleRate = kInternalRate;
   bank_.configureAll(cfg_);
   rebuildVoter();
   if (skimmerOn_) skimmer_.configure(cfg_, skimLo_, skimHi_, skimStep_);
+}
+
+void Receiver::resetAfc() {
+  std::lock_guard<std::mutex> lk(mu_);
+  bank_.resetAfcAll();
+  psk_.resetAfc();
+  olivia_.resetAfc();
+  acquisitionDone_ = false;
+  acquisitionStable_ = 0;
+}
+
+void Receiver::setAdaptiveNotch(bool enabled) {
+  std::lock_guard<std::mutex> lk(mu_);
+  if (adaptiveNotchOn_ != enabled) adaptiveNotch_.reset();
+  adaptiveNotchOn_ = enabled;
 }
 
 void Receiver::start() {
@@ -194,13 +217,19 @@ void Receiver::processSamples(const float* in, size_t n, double inRate) {
   }
   resampled_.clear();
   resampler_->process(in, n, resampled_);
-  processInternal(resampled_.data(), resampled_.size());
+  if (mode_ == RxMode::Rtty && cfg_.afc && cfg_.spectralAfc && !acquisitionDone_) {
+    for (size_t pos = 0; pos < resampled_.size(); pos += 512)
+      processInternal(resampled_.data() + pos, std::min<size_t>(512, resampled_.size() - pos));
+  } else {
+    processInternal(resampled_.data(), resampled_.size());
+  }
 }
 
 // Keying: everything decoded from the audio before it is printed now, ahead of the
 // transmitted text, instead of as the vote's hold time and the held characters run out.
 // Back on receive: what the vote and the trailing filters built on the silence is dropped.
 void Receiver::muteChanged(bool muted) {
+  adaptiveNotch_.reset();
   if (muted) {
     if (mode_ == RxMode::Rtty) {
       voter_.finish();
@@ -248,6 +277,11 @@ void Receiver::processInternal(const float* inConst, size_t n) {
       for (size_t i = 0; i < n; ++i) filtered_[i] = f.process(filtered_[i]);
     in = filtered_.data();
   }
+  if (adaptiveNotchOn_ && mode_ == RxMode::Rtty) {
+    if (in != filtered_.data()) filtered_.assign(in, in + n);
+    for (auto& sample : filtered_) sample = adaptiveNotch_.process(sample);
+    in = filtered_.data();
+  }
   if (isPsk(mode_)) {
     psk_.process(in, n);   // samplePos_ is the RTTY engines' clock and stands still with them
     if (skimmerOn_) pskSkimmer_.process(in, n);
@@ -262,6 +296,23 @@ void Receiver::processInternal(const float* inConst, size_t n) {
     if (skimmerOn_) skimmer_.process(in, n);
   }
   if (spectrum_.process(in, n, spectrumDb_)) {
+    if (mode_ == RxMode::Rtty && cfg_.afc && cfg_.spectralAfc && !acquisitionDone_ && !mutedNow_) {
+      double offset = 0;
+      if (findRttyOffset(spectrumDb_, spectrum_.binHz(), cfg_.params, cfg_.afcRangeHz, offset)) {
+        if (acquisitionStable_ && std::fabs(offset - acquisitionOffset_) <= 2 * spectrum_.binHz())
+          ++acquisitionStable_;
+        else
+          acquisitionStable_ = 1;
+        acquisitionOffset_ = offset;
+        if (acquisitionStable_ >= 3) {
+          for (size_t i = 0; i < bank_.size(); ++i)
+            bank_.slot(i).demod->setAfcOffset(offset);
+          acquisitionDone_ = true;
+        }
+      } else {
+        acquisitionStable_ = 0;
+      }
+    }
     if (skimmerOn_ && isPsk(mode_)) pskSkimmer_.scan(spectrumDb_, spectrum_.binHz());
     if (events_) events_->push(SpectrumEvent{spectrumDb_, spectrum_.binHz()});
   }
