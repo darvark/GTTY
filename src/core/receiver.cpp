@@ -173,6 +173,7 @@ void Receiver::resetAfc() {
   ++afcEpoch_;
   acquisitionDone_ = false;
   acquisitionStable_ = 0;
+  ++afcEpoch_;
 }
 
 void Receiver::setAdaptiveNotch(bool enabled) {

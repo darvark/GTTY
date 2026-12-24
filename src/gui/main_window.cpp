@@ -1,3 +1,4 @@
+
 // MainWindow: construction, the tick and its events, settings and profiles, the receive panes' text.
 #include "main_window_impl.h"
 
