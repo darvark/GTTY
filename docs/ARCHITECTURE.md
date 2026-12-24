@@ -39,8 +39,9 @@ sound card ──PortAudio──▶ SPSC ring ──▶ Receiver thread
 ### MatchedFilterDemod (src/core/modem/matched_filter_demod.cpp)
 
 1. Two complex mixers translate the mark and space tones to baseband.
-2. Each baseband is filtered by a one-bit-long FIR (boxcar = true matched filter
-   for rectangular FSK; Hann = better adjacent-signal rejection).
+2. Each baseband is filtered by a boxcar or Hann FIR (boxcar = true matched filter
+   for rectangular FSK; Hann = better adjacent-signal rejection). Sliding complex
+   sums compute the same window in constant work per sample, including for Skimmer.
 3. Envelopes are normalized by per-tone peak followers (ATC, ~250 ms). The
    decision variable is `d = m/mpk − s/spk` in [−1, 1].
 4. Asynchronous framing: a mark→space transition opens a character; each bit is
@@ -56,6 +57,12 @@ sound card ──PortAudio──▶ SPSC ring ──▶ Receiver thread
    quality is its correlation score on the same scale, so one slider fits all engines.
 7. Scope points are the two filtered channels re-modulated to their tone
    frequencies (classic mark-X / space-Y crossed-ellipse display).
+
+Optional experimental spectral acquisition looks for two consistent, unambiguous
+tone peaks in the AFC range before phase tracking. Optional delayed normalized LMS
+removes predictable carriers ahead of RTTY decoding. Both are off by default: a
+neighbour can be mistaken for the wanted pair, and LMS can remove the wanted signal.
+The LMS operates on the Skimmer and waterfall too. Neither has been assessed off-air.
 
 Measured in `tests/test_modem.cpp`: error-free at 10 dB SNR (3 kHz noise
 bandwidth), a few errors at 3 dB, 40 Hz offset pulled in by AFC, clean at

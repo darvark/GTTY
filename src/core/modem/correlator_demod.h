@@ -28,6 +28,7 @@ class CorrelatorDemod : public RttyDemodulator {
   void process(const float* in, size_t n) override;
   void reset() override;
   void resetAfc() override;
+  void setAfcOffset(double offset) override;
   DemodStatus status() const override;
   void takeScope(std::vector<ScopePoint>& out) override;
   uint64_t latencySamples() const override { return static_cast<uint64_t>(1.5 * spb_); }

@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/baudot.h"
+#include "core/dsp/sliding_window.h"
 #include "core/modem/rtty_demodulator.h"
 
 namespace gtty {
@@ -22,6 +23,7 @@ class MatchedFilterDemod : public RttyDemodulator {
   void process(const float* in, size_t n) override;
   void reset() override;
   void resetAfc() override;
+  void setAfcOffset(double offset) override;
   DemodStatus status() const override;
   void takeScope(std::vector<ScopePoint>& out) override;
   // Absolute signal level (sum of the mark and space peak followers), for the skimmer.
@@ -32,8 +34,7 @@ class MatchedFilterDemod : public RttyDemodulator {
 
   struct Channel {
     double phase = 0, inc = 0;
-    std::vector<cf> delay;  // circular buffer for the FIR
-    size_t pos = 0;
+    SlidingWindow filter;
     cf last{};              // last filter output (for discriminator)
     float env = 0;
     float peak = 1e-3f;
@@ -41,7 +42,6 @@ class MatchedFilterDemod : public RttyDemodulator {
     void setFreq(double f, double fs) { freq = f; inc = 2.0 * M_PI * f / fs; }
   };
 
-  void designFilter();
   cf runChannel(Channel& ch, float x);
   void slicerSample(float d);
   void finishBit(float mean);
@@ -49,7 +49,6 @@ class MatchedFilterDemod : public RttyDemodulator {
 
   const char* name_;
   DemodConfig cfg_;
-  std::vector<float> taps_;
   Channel mark_, space_;
   double spb_ = 1;     // samples per bit
   float peakDecay_ = 0;

@@ -49,6 +49,7 @@ class MlDemod : public RttyDemodulator {
   void process(const float* in, size_t n) override;
   void reset() override;
   void resetAfc() override;
+  void setAfcOffset(double offset) override;
   DemodStatus status() const override;
   void takeScope(std::vector<ScopePoint>& out) override;
   // A character is decided once the half bit after it and the latest instant tried for
