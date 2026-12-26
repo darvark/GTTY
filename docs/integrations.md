@@ -70,7 +70,11 @@ With a logger in charge, the [modem-only view](main-window.md#modem-only-view) (
 
 ### Contest Logger double-clicks
 
-This modified build exposes `gtty.get_contest_clicks`, used by Contest Logger.
+This modified build exposes `gtty.get_contest_clicks` and `gtty.transmit_text`,
+used by Contest Logger. `gtty.transmit_text` accepts one non-empty literal
+string, starts RTTY transmission and returns to RX after the text is sent.
+It rejects a non-RTTY modem, active TX, or unsent text in the TX buffer. The
+response acknowledges the request, not successful on-air transmission.
 Double-click a callsign in a receive pane to send it to the logger, or double-click
 an exchange following `599` or `5NN` on the same line. Up to three words after
 the report are treated as exchange, so check ambiguous text before logging.

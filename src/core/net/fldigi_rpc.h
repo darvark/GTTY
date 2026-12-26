@@ -54,6 +54,8 @@ class FldigiHost {
   virtual void clearRx() = 0;
   virtual void addTx(const std::string& text) = 0;
   virtual void clearTx() = 0;
+  virtual bool hasUnsentTx() const = 0;
+  virtual void transmitContestText(const std::string& text) = 0;
   virtual std::string contestClicks(const std::string& cursor) const = 0;
 
   // The log row.

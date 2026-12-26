@@ -53,6 +53,8 @@ struct FakeHost : FldigiHost {
   void clearRx() override { rx.clear(); }
   void addTx(const std::string& text) override { txText += text; }
   void clearTx() override { txText.clear(); }
+  bool hasUnsentTx() const override { return !txText.empty(); }
+  void transmitContestText(const std::string& text) override { txText = text; tx = true; }
   std::string contestClicks(const std::string& cursor) const override { return clicks.read(cursor); }
   std::string field(Field f) const override { return fields[static_cast<int>(f)]; }
   void setField(Field f, const std::string& v) override { fields[static_cast<int>(f)] = v; }
@@ -76,6 +78,26 @@ int main() {
   auto I = [&](const std::string& m, const std::vector<V>& p = {}) { return rpc.call(m, p).asInt(); };
   auto D = [&](const std::string& m, const std::vector<V>& p = {}) { return rpc.call(m, p).asDouble(); };
   auto B = [&](const std::string& m, const std::vector<V>& p = {}) { return rpc.call(m, p).asBool(); };
+
+  CHECK(throws(rpc, "gtty.transmit_text"));
+  CHECK(throws(rpc, "gtty.transmit_text", {V::string("")}));
+  CHECK(throws(rpc, "gtty.transmit_text", {V::integer(123)}));
+  CHECK(throws(rpc, "gtty.transmit_text", {V::string(std::string("A\0B", 3))}));
+  h.mode_ = ModemMode::Psk31;
+  CHECK(throws(rpc, "gtty.transmit_text", {V::string("CQ")}));
+  h.mode_ = ModemMode::Rtty;
+  h.tx = true;
+  CHECK(throws(rpc, "gtty.transmit_text", {V::string("CQ")}));
+  h.tx = false;
+  h.txText = "existing";
+  CHECK(throws(rpc, "gtty.transmit_text", {V::string("CQ")}));
+  CHECK_EQ(h.txText, std::string("existing"));
+  h.txText.clear();
+  rpc.call("gtty.transmit_text", {V::string("CQ ^r <TX>")});
+  CHECK_EQ(h.txText, std::string("CQ ^r <TX>"));
+  CHECK(h.tx);
+  h.tx = false;
+  h.txText.clear();
 
   // Double-click event stream: independent readers, repetition, restart and overflow.
   {
