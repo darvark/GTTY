@@ -32,6 +32,15 @@ License: CC0-1.0
  On Debian systems, the complete text of the CC0 1.0 Universal license can be
  found in "/usr/share/common-licenses/CC0-1.0".
 
+Files: packaging/licenses/*
+Copyright: 1989, 1991, 1999, 2007 Free Software Foundation, Inc.
+License: FSF-licence-text
+ Everyone is permitted to copy and distribute verbatim copies of this license
+ document, but changing it is not allowed.
+Comment:
+ The texts of the GNU licences, for the macOS application to carry beside a
+ bundled library whose Homebrew formula installs no licence file.
+
 License: GPL-3.0+
  This program is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by

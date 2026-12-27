@@ -57,7 +57,11 @@ host_path() {  # where on this system the bundled library $1 (a file name) came 
   local p
   p="$(PATH="$PATH:/sbin:/usr/sbin" ldconfig -p 2>/dev/null | awk -v n="$1" '$1 == n { print $NF; found = 1 } found { exit }')" || true
   [ -n "$p" ] && [ -e "$p" ] && { echo "$p"; return 0; }
-  libdir "$1"
+  libdir "$1" && return 0
+  # a library its owner keeps out of the search path (libpulsecommon in pulseaudio/)
+  p="$(find -L /usr/lib /usr/lib64 /usr/local/lib -maxdepth 4 -name "$1" -print -quit 2>/dev/null)" || true
+  [ -n "$p" ] && { echo "$p"; return 0; }
+  return 1
 }
 licence_of() {  # host file: copy the copyright file of the package that owns it
   local file="$1" real pkg
