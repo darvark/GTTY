@@ -5,6 +5,7 @@
 #include "core/modem/correlator_demod.h"
 #include "core/receiver.h"
 #include "check.h"
+#include "core/dsp/hf_channel.h"
 #include "rtty_sim.h"
 
 using namespace gtty;
@@ -94,6 +95,25 @@ int main() {
     auto got3 = demodulateWith(dN, y, 48000);
     std::printf("correlator 3 dB SNR: '%s' (%d errors)\n", trim(got3).c_str(), errors(msg, got3));
     CHECK(errors(msg, got3) <= 6);
+  }
+  // One tone gone (a selective fade, a notch, a filter edge): AFC must keep still and
+  // not follow what is left in the empty tone's filter. It walked 25 to 60 Hz off before
+  // it took only a tone that is there, and the Correlator lost the signal with it.
+  {
+    DemodConfig c; c.params = p; c.sampleRate = Receiver::kInternalRate;
+    std::string longMsg;
+    for (int i = 0; i < 12; ++i) longMsg += msg + " ";
+    for (int which = 0; which < 2; ++which) {
+      auto x = attenuateTone(modulate(longMsg, p, 48000), 48000, which ? p.markFreq : p.spaceFreq(), 35);
+      addNoise(x, 20.0, 48000, 3);
+      MatchedFilterDemod a(c);
+      CorrelatorDemod corr(c);
+      const auto gotA = demodulateWith(a, x, 48000), gotC = demodulateWith(corr, x, 48000);
+      std::printf("%s down 35 dB: AFC A %+.1f Hz, Correlator %+.1f Hz; errors A %d, Correlator %d of %zu\n", which ? "mark" : "space",
+                  a.status().afcOffsetHz, corr.status().afcOffsetHz, errors(trim(longMsg), gotA), errors(trim(longMsg), gotC), longMsg.size());
+      CHECK(std::fabs(a.status().afcOffsetHz) < 8);
+      CHECK(std::fabs(corr.status().afcOffsetHz) < 8);
+    }
   }
   TEST_MAIN_END();
 }

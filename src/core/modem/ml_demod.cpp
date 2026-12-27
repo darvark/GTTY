@@ -8,6 +8,8 @@ namespace gtty {
 MlDemod::MlDemod(const DemodConfig& c, const char* name) : name_(name), baudot_(c.params.variant) {
   zm_.assign(kRing, cf{});
   zs_.assign(kRing, cf{});
+  l_.assign(kRing, 0.f);
+  energy_.assign(kRing, 0.f);
   configure(c);
 }
 
@@ -42,6 +44,7 @@ void MlDemod::reset() {
   std::fill(mark_.delay.begin(), mark_.delay.end(), cf{});
   std::fill(space_.delay.begin(), space_.delay.end(), cf{});
   mark_.peak = space_.peak = 1e-3f;
+  apart_ = 0;
   quality_ = 0;
   baudot_.reset();
   loseSignal(static_cast<double>(pos_));
@@ -90,7 +93,9 @@ inline MlDemod::cf MlDemod::filter(const Channel& ch) const {
 }
 
 void MlDemod::process(const float* in, size_t n) {
-  // The peak followers only scale the scope and the level bars.
+  // The peak followers scale the scope and the level bars, and are the tones' levels for
+  // the one-tone reading.
+  const float apartGain = static_cast<float>(static_cast<double>(step_) / (kAtcApartTauSec * cfg_.sampleRate));
   const float decay = static_cast<float>(std::exp(-static_cast<double>(step_) / (0.3 * cfg_.sampleRate)));
   for (size_t i = 0; i < n; ++i) {
     mix(mark_, in[i]);
@@ -101,11 +106,28 @@ void MlDemod::process(const float* in, size_t n) {
     const cf zm = filter(mark_), zs = filter(space_);
     zm_[grid_ % kRing] = zm;
     zs_[grid_ % kRing] = zs;
-    ++grid_;
     mark_.env = std::abs(zm);
     space_.env = std::abs(zs);
     mark_.peak = std::max({mark_.env, mark_.peak * decay, 1e-4f});
     space_.peak = std::max({space_.env, space_.peak * decay, 1e-4f});
+    {
+      const float m = mark_.env, s = space_.env, M = mark_.peak, S = space_.peak;
+      float l = m - s, energy = m + s;
+      apart_ += apartGain * (atcApartWanted(M, S) - apart_);
+      if (apart_ >= 1e-3f) {
+        // Each tone against half its level, counted by its level, on the scale of the
+        // envelopes: a clean bit reads +-R and has the energy R, so its quality is 1 as
+        // before. The energy is what the two tones say taken singly: where they disagree
+        // the reading is less than it, as mark minus space is less than mark plus space.
+        const float R = std::sqrt(0.5f * (M * M + S * S));
+        const float tm = (m - 0.5f * M) * M / R, ts = (s - 0.5f * S) * S / R;
+        l += apart_ * ((tm - ts) - l);
+        energy += apart_ * ((std::fabs(tm) + std::fabs(ts)) - energy);
+      }
+      l_[grid_ % kRing] = l;
+      energy_[grid_ % kRing] = energy;
+    }
+    ++grid_;
     const float tot = mark_.peak + space_.peak + 1e-9f;
     scope_.push_back({std::real(zm * cf(static_cast<float>(std::cos(mark_.phase)), static_cast<float>(std::sin(mark_.phase)))) / tot * 2,
                       std::real(zs * cf(static_cast<float>(std::cos(space_.phase)), static_cast<float>(std::sin(space_.phase)))) / tot * 2});
@@ -120,13 +142,13 @@ inline bool MlDemod::available(double tau) const {
   return tau + 7.5 * spb_ + static_cast<double>(step_) <= static_cast<double>(grid_ * step_);
 }
 
-// Mark minus space envelope, and their sum, over the bit that ends at `end`.
+// The reading of the bit that ends at `end` (mark minus space envelope, or the one-tone
+// reading) and the energy it is judged against.
 bool MlDemod::bit(double end, float& l, float& energy) const {
   const int64_t g = static_cast<int64_t>(std::llround(end / static_cast<double>(step_))) - 1;
   if (g < 0 || static_cast<uint64_t>(g) >= grid_ || static_cast<uint64_t>(g) + kRing <= grid_) return false;   // not yet, or older than the ring
-  const float em = std::abs(zm_[static_cast<uint64_t>(g) % kRing]), es = std::abs(zs_[static_cast<uint64_t>(g) % kRing]);
-  l = em - es;
-  energy = em + es;
+  l = l_[static_cast<uint64_t>(g) % kRing];
+  energy = energy_[static_cast<uint64_t>(g) % kRing];
   return true;
 }
 

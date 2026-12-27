@@ -205,6 +205,7 @@ build/tests/bench_channel --profiles mid-moderate --snr 0 --seeds 1 --messages 8
 - `--scenario text` is one long transmission; `contest` is short transmissions with noise between them, which also counts what is printed when nobody is sending. The default runs both.
 - The error rate is the edit distance between the text sent and the text printed, over the length of the text sent. Each seed is another stretch of fading and noise; with the default three seeds a point is about 1,650 characters, so differences under a point or two are not significant. Raise `--seeds` before believing a small one.
 - `--detail` adds, for the Correlator and the best guess, the rate with shift errors forgiven and with spaces ignored as well, which shows how much of the loss is not in the bits.
+- `--tone-down mark|space --by DB` takes one of the two tones down before the channel (30 dB without `--by`): a selective fade that stays on one tone, or a notch or a filter edge in the receiver. The fading profiles take both tones down together most of the time and do not show what a decoder does on one tone alone.
 - `--show` prints the text sent and what each column printed; `--csv` writes one line per point and engine.
 
 It is not run by `ctest`: it measures, it does not pass or fail. Run it with the same arguments before and after a change to the decoders or the vote.

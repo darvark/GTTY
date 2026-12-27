@@ -12,6 +12,7 @@ MatchedFilterDemod::MatchedFilterDemod(const DemodConfig& c, const char* name)
 
 void MatchedFilterDemod::configure(const DemodConfig& c) {
   cfg_ = c;
+  atcDecision_.setSampleRate(cfg_.sampleRate);
   spb_ = cfg_.sampleRate / cfg_.params.baud;
   window_ = spb_ * std::clamp(cfg_.bitWindow, 0.05, 0.95) / 2.0;  // half-width of the integration window
   peakDecay_ = static_cast<float>(std::exp(-1.0 / (std::max(0.02, cfg_.atcTauSec) * cfg_.sampleRate)));
@@ -43,6 +44,7 @@ void MatchedFilterDemod::designFilter() {
 }
 
 void MatchedFilterDemod::reset() {
+  atcDecision_.reset();
   st_ = St::Idle;
   t_ = 0; bit_ = 0; acc_ = 0; accN_ = 0; code_ = 0; prevMark_ = true;
   mark_.peak = space_.peak = 1e-3f;
@@ -119,7 +121,7 @@ void MatchedFilterDemod::process(const float* in, size_t n) {
     // vote weight) means the same thing with ATC on or off.
     float d;
     if (cfg_.atc) {
-      d = mark_.env / mark_.peak - space_.env / space_.peak;
+      d = atcDecision_(mark_.env, mark_.peak, space_.env, space_.peak);
     } else {
       float tot = std::max(mark_.peak, space_.peak);
       d = (mark_.env - space_.env) / (tot + 1e-9f);
@@ -127,11 +129,11 @@ void MatchedFilterDemod::process(const float* in, size_t n) {
     d = std::clamp(d, -1.f, 1.f);
 
     // Instantaneous frequency (Hz) of each channel for AFC, measured on the
-    // channel currently carrying the tone.
+    // channel currently carrying the tone, if the tone is there (kAfcTonePresent).
     if (cfg_.afc && st_ == St::Receiving && accN_ >= 0) {
       const cf& z = d >= 0 ? zm : zs;
       const cf& zl = d >= 0 ? mark_.last : space_.last;
-      if (std::abs(zl) > 0 && std::abs(z) > 0) {
+      if (std::abs(zl) > 0 && std::abs(z) >= kAfcTonePresent * std::max(mark_.peak, space_.peak)) {
         float dphi = std::arg(z * std::conj(zl));
         bitFreqSum_ += dphi * cfg_.sampleRate / (2.0 * M_PI);
         bitFreqN_++;

@@ -47,6 +47,8 @@ The three custom values are:
 - **Filter window**: boxcar is the true matched filter for rectangular FSK; Hann rejects adjacent signals better.
 - **ATC time constant** in seconds (0.02 to 3.0).
 
+All the engines read a signal that has lost one of its two tones, to a selective fade that lasts, a notch or the edge of the receiver's filter: when the tones have stayed at different levels for about a second, each is read on its own, and AFC follows only a tone that is there.
+
 Running A in Normal and B in Selective or Flutter is the usual arrangement: when one pane prints garbage in a fade the other often still reads.
 
 ## Per-engine switches
