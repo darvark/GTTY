@@ -382,6 +382,12 @@ GtkWidget* MainWindow::buildRxPanes() {
     GtkGesture* click = gtk_gesture_click_new();
     g_signal_connect(click, "pressed", G_CALLBACK(onRxClicked), this);
     gtk_widget_add_controller(view, GTK_EVENT_CONTROLLER(click));
+    GtkGesture* rclick = gtk_gesture_click_new();
+    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(rclick), GDK_BUTTON_SECONDARY);
+    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(rclick), GTK_PHASE_CAPTURE);
+    g_signal_connect(rclick, "pressed", G_CALLBACK(onRxRightClickEnter), this);
+    gtk_widget_add_controller(view, GTK_EVENT_CONTROLLER(rclick));
+
     // A word left in the wrong Baudot shift ("QWY" for 126): hovering shows the other
     // reading, the context menu rewrites it. The tooltip is asked for by GTK when the
     // pointer rests, never set from the poll loop (that would stop every tooltip).

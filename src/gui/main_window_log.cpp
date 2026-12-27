@@ -7,6 +7,47 @@ namespace gtty {
 
 // ------------------------------------------------------------------ logging
 
+namespace {
+// Not1MM's main window, by its class and title, or nothing to do. X11 only: xdotool finds
+// no windows under Wayland.
+constexpr char kFindNot1mm[] =
+    "WIN=$(xdotool search --onlyvisible --class '^not1mm$' | while read -r id; do "
+    "name=$(xdotool getwindowname \"$id\" 2>/dev/null); "
+    "case \"$name\" in *\"Not1MM v\"*) echo \"$id\"; break ;; esac; done); "
+    "[ -n \"$WIN\" ] || exit 0; ";
+
+// Runs a shell script without waiting for it. What comes from the receive pane is handed
+// over as arguments ($1, $2, ...), never written into the script: the text was sent by
+// someone else.
+void runDetached(const std::string& script, const std::string& a1, const std::string& a2 = "", const std::string& a3 = "") {
+  const char* argv[] = {"sh", "-c", script.c_str(), "gtty", a1.c_str(), a2.c_str(), a3.c_str(), nullptr};
+  g_spawn_async(nullptr, const_cast<char**>(argv), nullptr, G_SPAWN_SEARCH_PATH, nullptr, nullptr, nullptr, nullptr);
+}
+}  // namespace
+
+void MainWindow::sendTokenToNot1mm(const std::string& token, bool advanceField, bool spaceBefore) const {
+  if (!settings_.not1mmXdotool || token.empty()) return;
+  // $1 the text, $2 a space before it (into the exchange field), $3 a space after it
+  runDetached(std::string(kFindNot1mm) +
+                  "xdotool windowactivate --sync \"$WIN\"; "
+                  "[ \"$2\" = 1 ] && xdotool key space sleep 0.04; "
+                  "xdotool type --delay 5 -- \"$1\"; "
+                  "[ \"$3\" = 1 ] && xdotool key space; exit 0",
+              token, spaceBefore ? "1" : "0", advanceField ? "1" : "0");
+}
+
+void MainWindow::sendKeyToNot1mm(const std::string& keyName) const {
+  if (!settings_.not1mmXdotool || keyName.empty()) return;
+  runDetached(std::string(kFindNot1mm) + "xdotool windowactivate --sync \"$WIN\" sleep 0.08 key --clearmodifiers \"$1\"", keyName);
+}
+
+void MainWindow::onRxRightClickEnter(GtkGestureClick* g, int, double, double, gpointer p) {
+  auto* self = static_cast<MainWindow*>(p);
+  if (!self->settings_.not1mmXdotool) return;
+  gtk_gesture_set_state(GTK_GESTURE(g), GTK_EVENT_SEQUENCE_CLAIMED);
+  self->sendKeyToNot1mm("Return");
+}
+
 void MainWindow::pickWord(GtkTextView* view, double x, double y) {
   int bx, by;
   gtk_text_view_window_to_buffer_coords(view, GTK_TEXT_WINDOW_WIDGET, static_cast<int>(x), static_cast<int>(y), &bx, &by);
@@ -29,15 +70,28 @@ void MainWindow::pickWord(GtkTextView* view, double x, double y) {
   RxSpan embedded{};
   if (looksLikeCallsign(word)) {
     gtk_editable_set_text(GTK_EDITABLE(callEntry_), word.c_str());
+    sendTokenToNot1mm(word, false);
   } else if (findEmbeddedCall(word, highlightContext(), embedded) && embedded.mark != RxMark::MyCall) {
     // A known call with something stuck to it: take the call, not the junk.
-    gtk_editable_set_text(GTK_EDITABLE(callEntry_), word.substr(embedded.pos, embedded.len).c_str());
+    std::string call = word.substr(embedded.pos, embedded.len);
+    gtk_editable_set_text(GTK_EDITABLE(callEntry_), call.c_str());
+    sendTokenToNot1mm(call, false);
   } else if (word.size() == 3 && word[0] == '5' && std::isdigit(static_cast<unsigned char>(word[1])) && std::isdigit(static_cast<unsigned char>(word[2]))) {
     gtk_editable_set_text(GTK_EDITABLE(rstREntry_), word.c_str());
   } else if (std::all_of(word.begin(), word.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)); })) {
     gtk_editable_set_text(GTK_EDITABLE(exchEntry_), word.c_str());
+    sendTokenToNot1mm(word, false, true);
   } else if (std::all_of(word.begin(), word.end(), [](char c) { return std::isalpha(static_cast<unsigned char>(c)); }) && word.size() >= 2) {
     gtk_editable_set_text(GTK_EDITABLE(nameEntry_), word.c_str());
+    if (word.size() == 2 || word.size() == 3) {
+      const bool isIgnoredToken =
+          word == "CQ" || word == "TU" || word == "BK" || word == "KN" ||
+          word == "UR" || word == "QRZ" || word == "QSL" || word == "RST" ||
+          word == "AGN" || word == "PSE";
+      if (!isIgnoredToken) {
+        sendTokenToNot1mm(word, false, true);
+      }
+    }
   }
 }
 

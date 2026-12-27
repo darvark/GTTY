@@ -427,6 +427,7 @@ bool Settings::loadFrom(const std::string& path) {
   n1mmEnabled = boolean(kf, "n1mm", "enabled", n1mmEnabled);
   n1mmSendContacts = boolean(kf, "n1mm", "send_contacts", n1mmSendContacts);
   n1mmSendRadio = boolean(kf, "n1mm", "send_radio", n1mmSendRadio);
+  not1mmXdotool = boolean(kf, "n1mm", "xdotool_grab", not1mmXdotool);
   n1mmPort = integer(kf, "n1mm", "port", n1mmPort);
   lotwUpload = std::clamp(integer(kf, "lotw", "upload", lotwUpload), 0, 2);
   tqslPath = str(kf, "lotw", "tqsl", tqslPath);
@@ -630,6 +631,7 @@ bool Settings::saveTo(const std::string& path) const {
   g_key_file_set_boolean(kf, "n1mm", "enabled", n1mmEnabled);
   g_key_file_set_boolean(kf, "n1mm", "send_contacts", n1mmSendContacts);
   g_key_file_set_boolean(kf, "n1mm", "send_radio", n1mmSendRadio);
+  g_key_file_set_boolean(kf, "n1mm", "xdotool_grab", not1mmXdotool);
   g_key_file_set_integer(kf, "n1mm", "port", n1mmPort);
   g_key_file_set_integer(kf, "lotw", "upload", lotwUpload);
   g_key_file_set_string(kf, "lotw", "tqsl", tqslPath.c_str());

@@ -164,6 +164,7 @@ struct Settings {
   int n1mmPort = 12060;
   bool n1mmSendContacts = true;     // each logged QSO as a contactinfo packet
   bool n1mmSendRadio = true;        // frequency, mode and transmit state as RadioInfo packets
+  bool not1mmXdotool = false;      // send clicked RX calls/exchanges to Not1MM via xdotool
   // GridTracker2 / WSJT-X UDP protocol
   bool gtEnabled = false;
   std::string gtHost = "127.0.0.1";
