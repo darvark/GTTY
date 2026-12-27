@@ -72,7 +72,7 @@ std::vector<BandPreset> defaultBands() {
 std::vector<DecoderSlotSettings> defaultDecoderSettings() {
   std::vector<DecoderSlotSettings> v(5);
   v[0].mode = 0;                                   // A: Normal
-  v[1].mode = 2; v[1].filterBits = 0.5; v[1].window = 1; v[1].atcTau = 0.3;    // B: Flutter
+  v[1].mode = 1; v[1].filterBits = 1.0; v[1].window = 1; v[1].atcTau = 0.25;   // B: Selective
   v[2].mode = 3; v[2].show = false;                // Correlator (no presets): runs and votes, pane off by default
   v[3].mode = 3; v[3].show = false;                // ML (no presets): runs and votes, pane off by default
   v[4].mode = 3; v[4].enabled = false; v[4].show = false; v[4].votes = false;  // codec2: opt in

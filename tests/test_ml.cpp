@@ -61,6 +61,30 @@ std::vector<float> send(const std::string& text, const RttyParams& p, double fs,
   return out;
 }
 
+// The same text with each tone at a level of its own: a selective fade that stays on one
+// tone, a notch, the edge of the receiver's filter. Half a second of mark before and after.
+std::vector<float> sendUneven(const std::string& text, const RttyParams& p, double fs, double markLevel, double spaceLevel) {
+  BaudotEncoder enc(p.variant);
+  std::vector<std::pair<bool, double>> keying = {{true, 0.5 * p.baud}};   // mark or space, for so many bits
+  for (uint8_t c : enc.encode(text)) {
+    keying.push_back({false, 1.0});
+    for (int k = 0; k < 5; ++k) keying.push_back({((c >> k) & 1) != 0, 1.0});
+    keying.push_back({true, p.stopBits});
+  }
+  keying.push_back({true, 0.5 * p.baud});
+  std::vector<float> out;
+  double phase = 0, due = 0;
+  for (const auto& [mark, bits] : keying) {
+    due += bits * fs / p.baud;
+    const double w = 2.0 * M_PI * (mark ? p.markFreq : p.spaceFreq()) / fs, level = mark ? markLevel : spaceLevel;
+    while (static_cast<double>(out.size()) < due) {
+      out.push_back(static_cast<float>(level * std::sin(phase)));
+      phase += w;
+    }
+  }
+  return out;
+}
+
 // Flat fades: every `every` seconds the signal goes down by `depthDb` for `length` seconds,
 // with raised-cosine edges of a tenth of a second.
 void fade(std::vector<float>& x, double fs, double every, double length, double depthDb) {
@@ -196,6 +220,19 @@ int main() {
     std::snprintf(label, sizeof label, "fades of %.0f dB, 12 dB SNR", depth);
     std::printf("%-34s %10d %10d\n", label, corr, ml);
     CHECK(ml < corr);
+  }
+
+  // One tone 20 dB under the other. Mark envelope minus space envelope says nothing on
+  // the bits the weak tone carries (read that way, two characters in three were wrong on
+  // tests/bench_channel); with each tone read against its own level the strong one
+  // decides alone.
+  for (int which = 0; which < 2; ++which) {
+    const std::string text = longText(3);
+    auto x = sendUneven(text, p, fs, which ? 0.1 : 1.0, which ? 1.0 : 0.1);
+    addNoise(x, 6.0, fs, 21);
+    const int ml = editDistance(trim(text), trim(decodeWith<MlDemod>(x, fs, p)));
+    std::printf("%s 20 dB down, 6 dB SNR: %d errors in %zu\n", which ? "mark" : "space", ml, text.size());
+    CHECK(ml <= 6);
   }
 
   // Nothing but noise for two minutes: next to nothing printed.

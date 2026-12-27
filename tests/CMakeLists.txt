@@ -124,6 +124,19 @@ add_test(NAME version_detection
 # Decoder error rates on simulated HF channels: a measurement, not a ctest. See docs/development.md.
 add_executable(bench_channel bench_channel.cpp)
 target_link_libraries(bench_channel PRIVATE gttycore)
+# With an fldigi source tree at hand, its RTTY receiver is one more column of the bench
+# (fldigi_reference.h). Its filter is compiled from that tree; nothing of it is installed.
+set(GTTY_FLDIGI_SRC "" CACHE PATH "fldigi source tree, for an fldigi column in bench_channel")
+if(GTTY_FLDIGI_SRC)
+  if(NOT EXISTS "${GTTY_FLDIGI_SRC}/src/filters/fftfilt.cxx")
+    message(FATAL_ERROR "GTTY_FLDIGI_SRC: no src/filters/fftfilt.cxx under ${GTTY_FLDIGI_SRC}")
+  endif()
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/fldigi_stub/config.h" "/* fftfilt.cxx includes it and needs nothing from it */\n")
+  target_sources(bench_channel PRIVATE "${GTTY_FLDIGI_SRC}/src/filters/fftfilt.cxx")
+  set_source_files_properties("${GTTY_FLDIGI_SRC}/src/filters/fftfilt.cxx" PROPERTIES COMPILE_OPTIONS "-w")
+  target_include_directories(bench_channel PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/fldigi_stub" "${GTTY_FLDIGI_SRC}/src/include")
+  target_compile_definitions(bench_channel PRIVATE GTTY_HAVE_FLDIGI=1)
+endif()
 
 # A TinyFSK adapter on a pseudo-terminal for gtty to key (tinyfsk_sim.h, which the keyer's
 # test uses too): a bench, not a ctest. See docs/development.md.

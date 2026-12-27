@@ -86,7 +86,17 @@ decoder items, none of this is started.
   - [ ] On the test tape the ML engine garbles the first fifteen characters
         of the line after the heading (`THE QUICK BROWN` comes out as
         `TGTD))/+'492,`); the other three engines and the vote read the
-        tape without an error.
+        tape without an error. The same garble turned up in `test_ml` on a
+        clean signal with one stop bit when the engine's filter was made
+        longer (2026-12-26), and the cause there was the character period
+        being learned too slowly; that is fixed (ML section of
+        `docs/ARCHITECTURE.md`). Whether it was the tape's cause as well has
+        not been checked: run the tape again.
+  - [ ] **Run the recordings again.** The ML engine's two filters, its
+        reading of one tone alone and B's Selective preset (2026-12-26) were
+        chosen on `tests/bench_channel` only; the recordings were not on the
+        machine. The tables in `docs/decoders.md` and `docs/ARCHITECTURE.md`
+        still show the figures of 2026-12-04 for the ML engine and the vote.
 - [x] **HF channel simulator and benchmark** (`core/dsp/hf_channel`,
       `tests/bench_channel.cpp`, `gtty-cli channel`): error rate per engine on
       the ITU-R F.1487 channels, the same on every run. See
@@ -109,6 +119,36 @@ decoder items, none of this is started.
       2.4 points there: a stretch that only the ML engine reads is taken for
       the end of the transmission. The mean over all points is unchanged
       (15.5 %).
+- [ ] **From the comparison with fldigi's receiver** (2026-12-26, Against
+      fldigi's receiver in `docs/ARCHITECTURE.md`). Done: the ML engine's long
+      filter, its reading of one tone alone, B as the narrow engine. Open:
+  - [ ] On the three fastest-fading channels at +6 and +10 dB the ML engine
+        and the best guess are about a point worse than before: the long
+        filter is in use until the start and stop bits have shown that the
+        short one reads better.
+  - [ ] The best guess still trails the ML engine at -9 to -3 dB in
+        continuous text (55.0 % against 50.7 % at -9 dB), the item above
+        this one; it is where fldigi is still ahead of the best guess at 5
+        of 70 points. A, B and the Correlator are 3 dB and more behind the ML
+        engine there, so it reads alone and the gate takes that for the end
+        of the transmission.
+  - [ ] A one-bit filter in the Correlator (0.5 bit now) with an acceptance
+        score of 0.36 read weak signals better (its mean error in continuous
+        text 35.1 % to 31.3 %) and strong ones in contest traffic worse (8.7 %
+        to 13.1 % at +10 dB); the best guess gained and lost the same. Not
+        taken. Two filters as in the ML engine might give both.
+  - [ ] A, B and the Correlator do not read a signal with one tone gone
+        (42 % wrong, 43 % and 31 % with the space tone 20 dB down at 0 dB in
+        white noise, the ML engine 0.7 %). Branch `fix/afc-single-tone` has
+        an ATC for them that was being worked on the same day.
+  - [ ] fldigi's AFC is not better than gtty's; its signal search
+        (`searchUp`, `searchDown`: the next pair of peaks a shift apart in the
+        spectrum) is something gtty has only in the Skimmer.
+  - [ ] Not from fldigi, and what would put gtty past every decoder of its
+        kind: a decision over the sequence of characters and not one at a
+        time. The shift state, the unshift on space and what a callsign or a
+        contest exchange can look like (MASTER.SCP is already loaded) are
+        known beforehand, and none of the engines uses any of it.
 - [ ] **Contest support**, first part done: a contest is set under
       Preferences → Contest (three known by name: CQ WW RTTY, CQ WPX RTTY,
       ARRL RTTY Roundup; any other by its Cabrillo name), with the exchange

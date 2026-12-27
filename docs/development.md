@@ -208,6 +208,8 @@ build/tests/bench_channel --profiles mid-moderate --snr 0 --seeds 1 --messages 8
 - `--tone-down mark|space --by DB` takes one of the two tones down before the channel (30 dB without `--by`): a selective fade that stays on one tone, or a notch or a filter edge in the receiver. The fading profiles take both tones down together most of the time and do not show what a decoder does on one tone alone.
 - `--show` prints the text sent and what each column printed; `--csv` writes one line per point and engine.
 
+- Configured with `cmake -B build -DGTTY_FLDIGI_SRC=/path/to/fldigi` (a source tree; nothing of it has to be built), the bench has one more column, `fldigi`: what fldigi's RTTY receiver prints for the same signal. `tests/fldigi_reference.h` holds its receive path, taken out of `src/rtty/rtty.cxx` as it stands there, and its filter is compiled from that tree. Defaults, squelch off, AFC on. Where `tools/bench_reference.py` plays recordings into the program itself in real time, this takes seconds and covers every channel; it is the same yardstick and the same caution applies to quoting it.
+
 It is not run by `ctest`: it measures, it does not pass or fail. Run it with the same arguments before and after a change to the decoders or the vote.
 
 `gtty-cli channel in.wav out.wav --profile mid-moderate --snr 0` puts any recording through the same channel, for listening, for the waterfall, or to hand the same file to another program and score its output with `tools/bench_rtty.py --score-file`.
