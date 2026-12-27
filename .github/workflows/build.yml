@@ -332,6 +332,11 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN=1 ./gtty-*.AppImage --appimage-extract >/dev/null
           ./squashfs-root/usr/bin/gtty-cli rigs "ft-710" | head -2
           ls squashfs-root/usr/lib | head -40
+          # the bundled libraries' licences travel with them
+          test -f squashfs-root/usr/share/doc/gtty/LICENSE
+          test -f squashfs-root/usr/share/doc/hamlib/COPYING.LIB
+          ls squashfs-root/usr/share/doc/libgtk-4-1*/copyright squashfs-root/usr/share/doc/libfftw3-*/copyright
+          ls squashfs-root/usr/share/doc
       - uses: actions/upload-artifact@v4
         with:
           name: gtty-appimage-${{ matrix.arch }}
@@ -339,9 +344,9 @@ jobs:
 
   # Off: the riscv64 AppImage is made by build-appimage.sh's own bundler (there is no
   # linuxdeploy for riscv64), which copies the shared libraries without their licence
-  # texts. A bundle of LGPL, GPL, MIT and BSD libraries has to carry them. To bring it
-  # back: have the bundler copy the licences, uncomment this job, and add it to the
-  # release job's needs.
+  # texts when this job was switched off. build-appimage.sh copies them now, but that has
+  # not been run on riscv64. To bring it back: uncomment this job, check the licences in
+  # the unpacked image as the appimage job does, and add it to the release job's needs.
   # appimage-riscv64:
   #   name: AppImage (riscv64, emulated)
   #   # No riscv64 runners, and no riscv64 release of linuxdeploy or the AppImage runtime:
