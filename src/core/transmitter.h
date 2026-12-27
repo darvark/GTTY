@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // TX pipeline: text -> Baudot codes -> one of several keying back ends
 // (AFSK audio, FSK via UART / DTR / RTS, the rig's own CAT text keyer, or a TinyFSK adapter),
 // with PTT sequencing through Hamlib. In PSK and Olivia the text goes out as audio

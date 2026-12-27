@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Noise floor of a spectrum slice, for scaling a waterfall.
 //
 // A percentile over the whole slice is wrong when the radio's filter is narrower than

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // MainWindow: WSJT-X UDP (GridTracker2), fllog and Xlog forwarding.
 #include "main_window_impl.h"
 

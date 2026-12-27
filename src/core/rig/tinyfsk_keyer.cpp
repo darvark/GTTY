@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 #define _DEFAULT_SOURCE
 #include "core/rig/tinyfsk_keyer.h"
 

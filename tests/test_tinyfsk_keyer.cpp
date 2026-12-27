@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // The TinyFSK keyer and the transmitter's TinyFSK method against the TinyFSK 1.1.0 sketch
 // on a pseudo-terminal (tinyfsk_sim.h): what the adapter was told, what it keyed on its FSK
 // pin and what a receiver on that pin printed, with its serial buffer, its timer, its

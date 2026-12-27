@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Persistent application settings.
 //
 // Settings live in named configuration profiles, like WSJT-X "Configurations":

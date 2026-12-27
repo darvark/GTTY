@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 gtty contributors
 # The <release> entries of the AppStream metainfo, from git, so that a release needs no
 # text written by hand: tag the commit and the entry describes it.
 #

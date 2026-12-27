@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Runs several RTTY decoders in parallel on the same audio (the modern
 // contest practice of comparing e.g. two differently-tuned engines).
 #pragma once

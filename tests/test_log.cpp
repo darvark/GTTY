@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // The logbook (SQLite), its ADIF export, the ADIF record handed to other programs, and
 // finding a grid locator in received text.
 #include <unistd.h>

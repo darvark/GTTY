@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 gtty contributors
 # cmake -DMOD=<cmake/GttyVersion.cmake> -P version_detect_test.cmake
 # Checks how a "git describe" string becomes the three version forms. The describe string
 # is fed in through GTTY_VERSION_OVERRIDE, so the test does not depend on the checkout.

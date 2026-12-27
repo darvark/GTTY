@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // MainWindow: the Skimmer list, the band map and cluster, the spot feed, PSK Reporter.
 #include "main_window_impl.h"
 

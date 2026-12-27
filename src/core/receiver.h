@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // RX pipeline: audio ring -> resample to the internal rate -> decoder bank
 // + spectrum analyzer -> events. Runs its own DSP thread when attached to
 // an AudioEngine; processSamples() lets files / tests drive it directly.

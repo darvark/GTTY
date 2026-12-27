@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Maximum-likelihood character decoder that keeps its timing through fades.
 //
 // The matched-filter engines and the correlator find every character on its own: a

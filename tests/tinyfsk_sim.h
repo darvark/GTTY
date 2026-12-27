@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // A TinyFSK adapter on the master side of a pseudo-terminal: the TinyFSK 1.1.0 sketch
 // (K0SM) run on a simulated clock, with a receiver on its FSK pin.
 //
