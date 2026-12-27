@@ -10,6 +10,7 @@
 #   gtty.app/Contents/Frameworks/       every non-system dylib, install names rewritten
 #   gtty.app/Contents/Resources/share/  GSettings schemas, Adwaita icons, man pages
 #   gtty.app/Contents/Resources/lib/    gdk-pixbuf loaders (SVG icons)
+#   gtty.app/Contents/Resources/share/licenses/  the licence of every bundled library, by formula
 #
 # The bundle is ad-hoc signed, not notarized: see docs/installation.md.
 set -euo pipefail
@@ -155,6 +156,54 @@ while IFS= read -r f; do
   fi
 done < <(find "$APP" -type f)
 [ "$bad" = 0 ] || exit 1
+
+# --- The licences of what is bundled. The libraries are LGPL, GPL, MIT and BSD, and each
+# of those asks that its text goes where the library goes. Homebrew keeps a formula's
+# licence files at the top of its keg; a library in Frameworks came from the keg that has
+# a file of that name in lib/.
+LICENSES="$C/Resources/share/licenses"
+mkdir -p "$LICENSES" "$C/Resources/share/doc/gtty"
+cp "$ROOT/LICENSE" "$C/Resources/share/doc/gtty/"
+COVERED="$STAGE/licensed-dylibs"
+: > "$COVERED"
+keg_licences() {  # keg: copy its licence files to share/licenses/<formula>; a keg without any stops the build
+  local keg="$1" name dest f n=0
+  name="$(basename "$(dirname "$keg")")"
+  dest="$LICENSES/$name"
+  [ -d "$dest" ] && return 0
+  for f in "$keg"/LICEN[CS]E* "$keg"/COPYING* "$keg"/COPYRIGHT* "$keg"/NOTICE*; do
+    [ -f "$f" ] || continue
+    mkdir -p "$dest"
+    cp -L "$f" "$dest/"
+    n=$((n + 1))
+  done
+  if [ "$n" = 0 ]; then
+    echo "error: $keg has no licence file, and the bundle carries a library of it" >&2
+    exit 1
+  fi
+}
+for opt in "$BREW"/opt/*; do
+  keg="$(cd "$opt" 2>/dev/null && pwd -P)" || continue
+  used=0
+  for f in "$keg"/lib/*.dylib; do
+    [ -e "$C/Frameworks/$(basename "$f")" ] || continue
+    basename "$f" >> "$COVERED"
+    used=1
+  done
+  [ "$used" = 1 ] && keg_licences "$keg"
+done
+# what is bundled without a library in Frameworks: the icons, and the loader's formula
+for formula in adwaita-icon-theme hicolor-icon-theme librsvg gdk-pixbuf; do
+  [ -d "$BREW/opt/$formula" ] && keg_licences "$(cd "$BREW/opt/$formula" && pwd -P)"
+done
+missing=0
+for f in "$C/Frameworks"/*.dylib; do
+  grep -qxF "$(basename "$f")" "$COVERED" && continue
+  echo "error: no formula found for $(basename "$f"), so the bundle would lack its licence" >&2
+  missing=1
+done
+[ "$missing" = 0 ] || exit 1
+echo "licences of $(ls "$LICENSES" | wc -l | tr -d ' ') formulae in $LICENSES"
 
 # --- Ad-hoc sign (install_name_tool invalidated the original signatures; arm64 refuses unsigned code).
 codesign --force --deep --sign - "$APP"
