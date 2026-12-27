@@ -18,9 +18,6 @@
 // what was sent and what was printed, over the length of what was sent; runs of white
 // space count as one space. It is summed over the seeds.
 //
-// Configured with -DGTTY_FLDIGI_SRC=<fldigi source tree> there is one more column: what
-// fldigi's RTTY receiver prints for the same signal (tests/fldigi_reference.h).
-//
 // Not run by ctest: it is a measurement, not a pass/fail test. Use it before and after a
 // decoder change, with the same arguments.
 #include <algorithm>
@@ -42,7 +39,6 @@
 #include "core/modem/decoder_bank.h"
 #include "core/modem/rtty_modulator.h"
 #include "core/receiver.h"
-#include "fldigi_reference.h"
 
 using namespace gtty;
 
@@ -181,13 +177,8 @@ std::vector<std::string> receive(const std::vector<float>& x, int* voteSlot) {
   return text;
 }
 
-#ifdef GTTY_HAVE_FLDIGI
-enum Column { kA, kB, kCorr, kMl, kBest, kFldigi, kColumns };
-const char* const kColumnNames[kColumns] = {"A", "B", "Correlator", "ML", "Best guess", "fldigi"};
-#else
 enum Column { kA, kB, kCorr, kMl, kBest, kColumns };
 const char* const kColumnNames[kColumns] = {"A", "B", "Correlator", "ML", "Best guess"};
-#endif
 
 struct Job {
   const HfChannelProfile* profile;
@@ -230,12 +221,7 @@ void runJob(Job& j, int messages) {
   int vote = 0;
   const auto got = receive(x, &vote);
   j.refLen = ref.size();
-#ifdef GTTY_HAVE_FLDIGI
-  const std::string reference = fldigiReceive(x, kFs, p);
-  const std::string* texts[kColumns] = {&got[kSlotA], &got[kSlotB], &got[kSlotCorrelator], &got[kSlotMl], &got[vote], &reference};
-#else
   const std::string* texts[kColumns] = {&got[kSlotA], &got[kSlotB], &got[kSlotCorrelator], &got[kSlotMl], &got[vote]};
-#endif
   for (int c = 0; c < kColumns; ++c) j.edits[c] = editDistance(ref, normalize(*texts[c]));
   const std::string* two[2] = {&got[kSlotCorrelator], &got[vote]};
   for (int i = 0; i < 2; ++i) {

@@ -454,8 +454,11 @@ channels, `--seeds 3`, mean over 120 points, before all of it and after: ML
 
 ### Against fldigi's receiver
 
-`tests/bench_channel` built with `-DGTTY_FLDIGI_SRC` (docs/development.md) has a
-column for fldigi 4.2.13's RTTY receive path on the same signals. 2026-12-26,
+The numbers below are from `tests/bench_channel` with one more column: fldigi
+4.2.13's RTTY receive path on the same signals, built from an fldigi source tree
+by a harness that held part of fldigi's code and is not kept in this repository.
+To repeat the comparison, `tools/bench_reference.py` plays recordings into fldigi
+itself. 2026-12-26,
 `--snr -9,-6,-3,0,3,6,10 --seeds 4`, 2,200 characters per point, mean character
 error rate over the ten channels; "before" is `main` at 33da586:
 
