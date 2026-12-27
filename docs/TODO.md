@@ -83,20 +83,16 @@ decoder items, none of this is started.
       (`random170`, `random850`, `Afsk22msPerBit`, `spiceaudio`) are a random
       bit stream at 45.45 baud with no start or stop bits: no use for a
       character error rate.
-  - [ ] On the test tape the ML engine garbles the first fifteen characters
-        of the line after the heading (`THE QUICK BROWN` comes out as
-        `TGTD))/+'492,`); the other three engines and the vote read the
-        tape without an error. The same garble turned up in `test_ml` on a
-        clean signal with one stop bit when the engine's filter was made
-        longer (2026-12-26), and the cause there was the character period
-        being learned too slowly; that is fixed (ML section of
-        `docs/ARCHITECTURE.md`). Whether it was the tape's cause as well has
-        not been checked: run the tape again.
-  - [ ] **Run the recordings again.** The ML engine's two filters, its
-        reading of one tone alone and B's Selective preset (2026-12-26) were
-        chosen on `tests/bench_channel` only; the recordings were not on the
-        machine. The tables in `docs/decoders.md` and `docs/ARCHITECTURE.md`
-        still show the figures of 2026-12-04 for the ML engine and the vote.
+  - [x] On the test tape the ML engine garbled the first fifteen characters
+        of the line after the heading (`THE QUICK BROWN` came out as
+        `TGTD))/+'492,`). The cause was the character period being learned too
+        slowly, as in `test_ml` on a clean signal with one stop bit; with that
+        fixed the tape is read without an error (2026-12-27).
+  - [x] **The recordings were run again** on 2026-12-27 with the changes of
+        2026-12-26 (the ML engine's two filters, one tone alone in all four
+        engines, B's Selective preset): Measurements in `docs/ARCHITECTURE.md`
+        and the table in `docs/decoders.md`. 40 m as it was, 20 m a little
+        better, nothing printed on the two steady tones.
 - [x] **HF channel simulator and benchmark** (`core/dsp/hf_channel`,
       `tests/bench_channel.cpp`, `gtty-cli channel`): error rate per engine on
       the ITU-R F.1487 channels, the same on every run. See
@@ -137,10 +133,22 @@ decoder items, none of this is started.
         text 35.1 % to 31.3 %) and strong ones in contest traffic worse (8.7 %
         to 13.1 % at +10 dB); the best guess gained and lost the same. Not
         taken. Two filters as in the ML engine might give both.
-  - [ ] A, B and the Correlator do not read a signal with one tone gone
-        (42 % wrong, 43 % and 31 % with the space tone 20 dB down at 0 dB in
-        white noise, the ML engine 0.7 %). Branch `fix/afc-single-tone` has
-        an ATC for them that was being worked on the same day.
+  - [x] A, B and the Correlator did not read a signal with one tone gone.
+        They do since #127 (their ATC goes over to each tone against half its
+        own level when the levels have stayed apart, and AFC keeps to a tone
+        that is there). With the space tone 30 dB down at 0 dB in white noise:
+        A 4.2 %, B 1.0 %, the Correlator 7.5 %, the ML engine 0.5 %, the best
+        guess 0.1 %, fldigi 44.3 %.
+  - [ ] The benchmark holds a tone down steadily (`--tone-down`). A fade
+        that sweeps over one tone and back would be the truer test, and no
+        recording here has one.
+  - [ ] fldigi shapes its AFSK: two oscillators, each keyed through a sinc
+        low-pass (`SymbolShaper`, 150 baud), so the envelope dips at each
+        transition and the amplifier has to be linear. MMTTY band-passes a
+        hard-keyed tone instead (envelope ripple about 4 %). gtty does neither
+        (power beyond 500 Hz from the middle: -40 dB, -70 dB with MMTTY's
+        filter). It also has pseudo-FSK (a keying tone on the right channel),
+        which gtty has not.
   - [ ] fldigi's AFC is not better than gtty's; its signal search
         (`searchUp`, `searchDown`: the next pair of peaks a shift apart in the
         spectrum) is something gtty has only in the Skimmer.

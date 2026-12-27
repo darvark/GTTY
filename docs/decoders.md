@@ -21,14 +21,12 @@ On the W6IWI off-air beacon recordings used for tuning, the engines measure as f
 
 | Engine | 40 m, weak with deep fading | 20 m, fading |
 |---|---:|---:|
-| A, Normal | 5.4 % | 1.5 % |
-| B, Selective (as Flutter: 6.7 % and 1.8 %) | 7.3 % | 1.4 % |
+| A, Normal | 5.5 % | 1.5 % |
+| B, Selective | 7.3 % | 1.4 % |
 | Correlator | 3.3 % | 1.8 % |
-| ML | 2.1 % | 0.8 % |
+| ML | 2.3 % | 0.7 % |
 | codec2 | 9.2 % | 2.3 % |
-| Best guess (vote of A, B, Correlator, ML) | 2.0 % | 0.8 % |
-
-The ML and best-guess rows were measured on 2026-12-04, before the ML engine's filters and its reading of a single tone were changed and with B in Flutter mode; the recordings have not been run again since (see `docs/TODO.md`).
+| Best guess (vote of A, B, Correlator, ML) | 2.1 % | 0.7 % |
 
 These are two recordings of one station, and the ML engine's settings were chosen on them, so take the order of the engines from the table and not the last digit. On a simulated signal that drops 15 dB for 0.4 s every 2.5 s, the Correlator loses 9 % of the characters and the ML engine none.
 

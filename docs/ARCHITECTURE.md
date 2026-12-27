@@ -432,9 +432,25 @@ On simulated signals (`tests/test_ml.cpp`, 852 characters sent with diddles, noi
 
 On a steady signal the two are alike down to 0 dB SNR.
 
-Both tables are from before the changes of 2026-12-26 to the ML engine (two
-filters, one tone gone, the character period) and to B's preset; the recordings
-were not at hand then and have not been run since.
+Both tables are from before the changes of 2026-12-26 (the ML engine's two
+filters and its character period, one tone gone in all four engines, AFC that
+keeps to a tone that is there, B as Selective). The recordings again on
+2026-12-27, with all of that:
+
+| | A Normal | B Selective | Correlator | ML | Vote |
+|---|---:|---:|---:|---:|---:|
+| 40 m W6IWI | 5.5 % | 7.3 % | 3.3 % | 2.3 % | 2.1 % |
+| 20 m W6IWI | 1.5 % | 1.4 % | 1.8 % | 0.7 % | 0.7 % |
+| 850 Hz test tape | 0.0 % | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| Two steady tones, 2 x 10 min, characters printed | 3124 | 3024 | 20 | 3 | 0 |
+
+The 40 m recording is where it was (ML 2.09 % to 2.26 %, the vote 2.01 % to
+2.07 %: a few characters in 5,000), the 20 m one a little better (ML 0.83 % to
+0.68 %, the vote 0.84 % to 0.65 %), and the tape, of which the ML engine had the
+first fifteen characters of a line wrong, is read without an error: the cause
+was the character period, as in `test_ml`. `tests/bench_channel` on the ten
+channels, `--seeds 3`, mean over 120 points, before all of it and after: ML
+24.5 % to 20.4 %, B 37.8 % to 32.9 %, the best guess 16.6 % to 14.5 %.
 
 ### Against fldigi's receiver
 
