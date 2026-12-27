@@ -42,14 +42,20 @@ sound card ──PortAudio──▶ SPSC ring ──▶ Receiver thread
 2. Each baseband is filtered by a one-bit-long FIR (boxcar = true matched filter
    for rectangular FSK; Hann = better adjacent-signal rejection).
 3. Envelopes are normalized by per-tone peak followers (ATC, ~250 ms). The
-   decision variable is `d = m/mpk − s/spk` in [−1, 1].
+   decision variable is `d = m/mpk − s/spk` in [−1, 1]. When the two levels have
+   stayed apart (6 to 14 dB, over 0.6 s), each tone is read against half its level
+   and counted by that level instead, so that one tone alone is read on or off and
+   the noise of the missing one is not brought up to full scale (`AtcDecision` in
+   `rtty_demodulator.h`, after W7AY's ATC and what MMTTY's does).
 4. Asynchronous framing: a mark→space transition opens a character; each bit is
    decided from the mean of `d` over the middle third of the bit period; the start
    bit is verified at its center and the stop bit must be mark, else the character
    is dropped (framing error counter).
 5. AFC: the instantaneous frequency of whichever channel carries the tone is
    averaged over strong bits and the LOs are moved by 35 % of the error per
-   character, clamped to ±afcRange. Works for signals within ~±1 baud of the
+   character, clamped to ±afcRange. A tone more than 12 dB below the other is not
+   measured: with one tone gone the AFC otherwise follows what is left in its
+   filter, 20 to 60 Hz off the signal. Works for signals within ~±1 baud of the
    filters per step, iterating out to the range limit.
 6. Quality = EMA of |d| at bit centers, where a clean tone reads about 1 with ATC
    on or off; the squelch slider (0..1) gates output below it. The correlator's
@@ -340,6 +346,12 @@ machine sends its characters back to back, each a fixed time after the last.
    at the instant it ends. There is no ATC: nothing is compared with a level from
    before the fade. (Weighting the tones by their amplitudes, the textbook
    metric under selective fading, did worse on both recordings and was dropped.)
+   The exception is two tones that have stayed at different levels: without its
+   space tone a signal reads as mark throughout and has no start bit. The reading
+   then goes over, in 0.6 s, to each tone against half its own level, counted by
+   that level, as in the other engines; with the levels alike it is the same
+   number as before. Brought in that slowly it left the recordings where they
+   were (2.09 % to 1.93 %, and 0.83 % to 0.84 %).
 2. Character: the start bit must be space, the stop bit mark; the likeliest of the
    32 codes is the sign of each data bit. Score = sum over the seven bits;
    quality = score over the energy in them, about 0.2 on noise and 1 on a clean
@@ -401,8 +413,9 @@ On a steady signal the two are alike down to 0 dB SNR.
 
 What these numbers do not show: both off-air recordings are of one station, sent
 by machine with blanks between the lines, and the ML engine's thresholds were
-chosen on them. Selective fading that takes out one tone for seconds, a strong
-neighbour and a station typing by hand in a contest are not in the set; MMTTY
+chosen on them. A strong neighbour and a station typing by hand in a contest are
+not in the set; one tone taken out is only there as `bench_channel --tone-down`,
+a steady 20 to 40 dB and not a fade that comes and goes; MMTTY
 and 2Tone have not been run on it.
 
 ### Voter (src/core/modem/voter.cpp)

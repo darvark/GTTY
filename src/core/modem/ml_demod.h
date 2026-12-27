@@ -11,6 +11,13 @@
 //               a bit; the outputs are kept in a ring, so a bit can be read at any instant
 //   bit         mark envelope minus space envelope over the bit. No threshold control:
 //               nothing is compared with a level remembered from before the fade
+//   one tone    except when the two tones have stayed at different levels (a selective
+//               fade that lasts, a notch, a filter edge). Mark minus space then reads a
+//               signal with no space tone as mark throughout and finds no start bit in it.
+//               Each tone is read against half its own level instead and counted by that
+//               level, as in the other engines (AtcDecision in rtty_demodulator.h, where
+//               the reasons for bringing it in slowly are). With the levels alike nothing
+//               is changed: the two readings are then the same number
 //   character   the start bit must be space and the stop bit mark; of the 32 codes the
 //               likeliest is the sign of each data bit. Its score is the sum over the
 //               seven bits, its quality the score over the energy in them: about 0.2 on
@@ -129,6 +136,10 @@ class MlDemod : public RttyDemodulator {
   // (g + 1) * step_ input samples and covers the bit that ended there.
   static constexpr size_t kRing = 1 << 12;
   std::vector<cf> zm_, zs_;
+  // The reading of the bit that ended at each filter output and the energy it is judged
+  // against: mark minus space envelope and their sum, or the one-tone reading (see above).
+  std::vector<float> l_, energy_;
+  float apart_ = 0;          // share of the one-tone reading, 0 to 1
   uint64_t grid_ = 0;        // filter outputs computed so far
   uint64_t pos_ = 0;         // input samples processed
   size_t untilOutput_ = 0;

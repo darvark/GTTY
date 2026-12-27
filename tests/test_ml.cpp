@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/modem/correlator_demod.h"
+#include "core/dsp/hf_channel.h"
 #include "core/modem/ml_demod.h"
 #include "check.h"
 #include "rtty_sim.h"
@@ -219,6 +220,20 @@ int main() {
     CHECK(first != std::string::npos && second != std::string::npos && second > first);
     std::printf("two transmissions 20 s apart: %zu characters besides them\n", got.size() - 2 * msg.size());
     CHECK(got.size() <= 2 * msg.size() + 12);
+  }
+  // One tone gone, by a selective fade that lasts, a notch or a filter edge. Mark minus
+  // space read a signal without its space tone as mark throughout and found no start bit
+  // in it (86 % errors), and three engines that read it were outvoted.
+  {
+    std::string text;
+    for (int i = 0; i < 12; ++i) text += msg + " ";
+    for (int which = 0; which < 2; ++which) {
+      auto x = attenuateTone(send(text, p, fs, RttyModulator::Idle::Diddle), fs, which ? p.markFreq : p.spaceFreq(), 35);
+      addNoise(x, 15.0, fs, 4);
+      const int ml = editDistance(trim(text), trim(decodeWith<MlDemod>(x, fs, p)));
+      std::printf("%s down 35 dB, 15 dB SNR: %d errors of %zu\n", which ? "mark" : "space", ml, text.size());
+      CHECK(ml <= 12);
+    }
   }
   TEST_MAIN_END();
 }

@@ -60,17 +60,24 @@ constexpr float kAfcTonePresent = 0.25f;
 // 10 dB, 4.8 % to 42.5 %), nor in the first character of a transmission that begins on its
 // start bit, when one tone has a level and the other has not been heard yet. So the share
 // of the second rule follows how far apart the levels are (none within 6 dB, all of it
-// from 14 dB) with a time constant of kAtcApartTauSec, and starts at none.
-constexpr double kAtcApartTauSec = 0.2;
+// from 14 dB) with a time constant of kAtcApartTauSec, and starts at none. At 0.6 s the
+// flutter channels lose half of what they lost at 0.2 s (best guess on high-disturbed:
+// 25.9 % before, 26.5 % against 27.3 %) and one tone alone reads as well.
+constexpr double kAtcApartTauSec = 0.6;
+
+// How much of the second rule the two levels ask for now: none within 6 dB of each other,
+// all of it from 14 dB.
+inline float atcApartWanted(float M, float S) {
+  const float hi = std::max(M, S), lo = std::min(M, S);
+  return hi > 0 ? std::clamp((0.5f - lo / hi) / 0.3f, 0.f, 1.f) : 0.f;
+}
 
 class AtcDecision {
  public:
   void setSampleRate(double fs) { gain_ = static_cast<float>(1.0 / (kAtcApartTauSec * fs)); }
   void reset() { apart_ = 0; }
   float operator()(float m, float M, float s, float S) {
-    const float hi = std::max(M, S), lo = std::min(M, S);
-    const float want = std::clamp((0.5f - lo / hi) / 0.3f, 0.f, 1.f);
-    apart_ += gain_ * (want - apart_);
+    apart_ += gain_ * (atcApartWanted(M, S) - apart_);
     const float alike = m / M - s / S;
     if (apart_ < 1e-3f) return alike;
     const float apart = ((m - 0.5f * M) * M - (s - 0.5f * S) * S) / (0.5f * (M * M + S * S));
