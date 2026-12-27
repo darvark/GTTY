@@ -127,7 +127,23 @@ decoder items, none of this is started.
         this one; it is where fldigi is still ahead of the best guess at 5
         of 70 points. A, B and the Correlator are 3 dB and more behind the ML
         engine there, so it reads alone and the gate takes that for the end
-        of the transmission.
+        of the transmission. Halved on 2026-12-27 by voting on the cube of
+        the confidence (at -6 dB 33.5 % to 31.9 % against the ML engine's
+        30.4 %, at -3 dB 20.3 % to 18.9 % against 18.1 %; ahead of it from
+        0 dB up). What is left is the gate's price: letting the ML engine
+        carry a character alone at a strength of 0.3 gained 0.2 points in
+        text and cost 1.8 in contest traffic, where it prints noise after
+        each transmission.
+  - [x] Contest traffic on the high-latitude disturbed channel was worse
+        with the ML engine's long filter (28.2 % to 29.1 %). 27.5 % with the
+        vote on the cube of the confidence; single points are still up to
+        3 points worse than before the long filter (+3 dB, three seeds).
+  - [ ] What is known about the text, first step done: in figures a digit
+        is believed before a rare sign where engines disagree
+        (`Voter::prior`, 14.1 % to 13.8 %). Open: the same inside the ML
+        engine, on its soft bits, and words (callsigns from MASTER.SCP, the
+        shape of an exchange) in place of single characters. Blank and the
+        figures shift as unlikely were tried and cost more than they gave.
   - [ ] A one-bit filter in the Correlator (0.5 bit now) with an acceptance
         score of 0.36 read weak signals better (its mean error in continuous
         text 35.1 % to 31.3 %) and strong ones in contest traffic worse (8.7 %

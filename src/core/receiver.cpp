@@ -114,8 +114,10 @@ void Receiver::rebuildVoter() {
   // to the vote's noise gate, or to two engines wrong in the same way. With three it
   // decides unless the others agree against it: on the W6IWI recordings the vote's
   // error rate is 2.2 % (40 m) and 0.9 % (20 m) with it, 3.1 % and 1.0 % with a weight of
-  // one, and ten minutes of noise still print one character.
-  voter_.setWeight(kSlotMl, 3.f);
+  // one, and ten minutes of noise still print one character. Four since the vote goes
+  // by the cube of the confidence (Voter::decide): 2.0 % and 0.7 % on those recordings,
+  // and more than five costs contest traffic what it gains on continuous text.
+  voter_.setWeight(kSlotMl, 4.f);
   // A and B are one decoder with two filters: one witness between them.
   if (bank_.size() > static_cast<size_t>(kSlotB)) voter_.setWitness(kSlotB, kSlotA);
 }

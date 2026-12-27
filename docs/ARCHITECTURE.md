@@ -514,6 +514,22 @@ the code with the largest confidence sum wins; a lone opinion with confidence
 below 0.2 (squelched) is dropped. The merged stream has its own Baudot shift
 state and is the GUI's primary text (GridTracker, XML-RPC, session file).
 
+Since 2026-12-27 the vote goes by each engine's weight times the cube of its
+confidence, so that an engine that is sure outvotes two that are half sure, and
+the ML engine's weight is four. A lone opinion too weak to count by that measure
+is left out and no longer counts towards the run of doubtful decisions that ends
+a transmission. In figures, a code that reads as BELL, WRU or a sign hardly ever
+sent counts a tenth of one that reads as a digit (`Voter::prior`); this weighs
+only between engines that disagree. `tests/bench_channel.cpp --seeds 3`, all
+profiles, mean character error rate of the best guess: 14.5 % to 13.8 %, no point
+more than 0.3 worse; continuous text at -6 dB 33.5 % to 31.9 % (the ML engine
+alone 30.4 %), at -3 dB 20.3 % to 18.9 % (18.1 %); contest traffic on the
+high-latitude disturbed channel 29.1 % to 27.5 % (28.2 % before the ML engine's
+long filter). The W6IWI recordings: 2.07 % to 1.96 % and 0.65 % to 0.68 %. Taking
+blank as unlikely as well gave 13.6 % on the bench, where none is sent, and
+0.81 % on the 20 m recording, where the station sends them: not used. What
+follows is how the weight of three was arrived at before that.
+
 The ML engine's confidence counts three times (`Voter::setWeight`, set in
 `Receiver::rebuildVoter`). In a fade it is the one engine still reading, and one
 vote in four was lost to the noise gate or to two engines wrong in the same way:
