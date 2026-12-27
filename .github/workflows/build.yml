@@ -240,8 +240,7 @@ jobs:
           path: build/*.deb
 
   # Off for now: test_fsk_keyer failed under emulation on the v0.5.5 tag run. Nothing in the
-  # release comes from this job (its .deb is an artifact only); the riscv64 AppImage job
-  # below is the one the release publishes. Uncomment to bring it back.
+  # release comes from this job (its .deb is an artifact only). Uncomment to bring it back.
   # riscv64:
   #   name: Build, test and package (debian13 riscv64, emulated)
   #   # GitHub has no riscv64 runners: the build runs in a riscv64 container under QEMU
@@ -338,75 +337,80 @@ jobs:
           name: gtty-appimage-${{ matrix.arch }}
           path: gtty-*.AppImage
 
-  appimage-riscv64:
-    name: AppImage (riscv64, emulated)
-    # No riscv64 runners, and no riscv64 release of linuxdeploy or the AppImage runtime:
-    # the build runs in a riscv64 ubuntu:24.04 container (the base the other AppImages are
-    # built on) under QEMU user emulation, and build-appimage.sh bundles the libraries itself.
-    # For now it runs for a release tag only (the release publishes its AppImage), not on
-    # pushes and pull requests.
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # all tags: the version is taken from git describe
-      - uses: docker/setup-qemu-action@v3
-        with:
-          platforms: riscv64
-      - name: Cache the Hamlib 4.7.2 build (slow under emulation)
-        uses: actions/cache@v4
-        with:
-          path: hamlib-riscv64
-          key: hamlib-4.7.2-riscv64-ubuntu24.04-v1
-      - name: Build and smoke test the AppImage in a riscv64 container
-        run: |
-          docker run --rm --platform linux/riscv64 \
-            -e DEBIAN_FRONTEND=noninteractive \
-            -v "$PWD:/src" -w /src ubuntu:24.04 bash -euxc '
-              uname -m
-              apt-get update
-              apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config \
-                ca-certificates curl file git patchelf squashfs-tools \
-                libgtk-4-dev libadwaita-1-dev portaudio19-dev libfftw3-dev libsamplerate0-dev \
-                libsndfile1-dev libsqlite3-dev libcurl4-openssl-dev libcodec2-dev libpulse-dev libsecret-1-dev libusb-1.0-0-dev \
-                libgdk-pixbuf2.0-dev libglib2.0-dev-bin librsvg2-common adwaita-icon-theme
-              # Hamlib 4.7.2 (newer than the distro package; adds recent rigs), as in the other AppImages
-              if [ ! -d hamlib-riscv64/usr ]; then
-                curl -fsSL -o hamlib.tar.gz https://github.com/Hamlib/Hamlib/releases/download/4.7.2/hamlib-4.7.2.tar.gz
-                mkdir hamlib && tar -xzf hamlib.tar.gz -C hamlib --strip-components=1
-                (cd hamlib && ./configure --prefix=/usr --without-cxx-binding --disable-static \
-                  && make -j"$(nproc)" && make install DESTDIR=/src/hamlib-riscv64)
-              fi
-              cp -a hamlib-riscv64/. /
-              ldconfig
-              pkg-config --modversion gtk4 libadwaita-1 hamlib portaudio-2.0 fftw3f samplerate sndfile sqlite3
-              cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGTTY_BUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX=/usr
-              cmake --build build
-              ./packaging/build-appimage.sh
-              # smoke test: the CLI inside the bundle, running against the bundled libraries
-              file gtty-riscv64.AppImage | grep -q "RISC-V"
-              # The AppImage cannot be executed here: its "AI\x02" magic sits in ELF header
-              # bytes 8-10, which the qemu-user binfmt_misc mask requires to be zero, so the
-              # kernel answers "Exec format error". Unpack the payload after the runtime instead.
-              runtime_size="$(stat -c %s packaging/tools/uruntime-*-riscv64)"
-              unsquashfs -o "$runtime_size" -d squashfs-root gtty-riscv64.AppImage >/dev/null
-              test -x squashfs-root/AppRun
-              # ldd reports $ORIGIN/../lib paths unnormalised: squashfs-root/usr/bin/../lib/...
-              ldd squashfs-root/usr/bin/gtty | grep -E "squashfs-root/usr/(bin/\.\./)?lib/libgtk-4"
-              ldd squashfs-root/usr/bin/gtty-cli | grep -E "squashfs-root/usr/(bin/\.\./)?lib/libhamlib"
-              ./squashfs-root/usr/bin/gtty-cli rigs "ft-710" | head -2
-              ./squashfs-root/usr/bin/gtty-cli encode "CQ CQ DE N0CALL K" /tmp/cq.wav
-              ./squashfs-root/usr/bin/gtty-cli decode /tmp/cq.wav | tee /tmp/decoded.txt
-              grep -q "CQ CQ DE N0CALL K" /tmp/decoded.txt
-              ls squashfs-root/usr/lib | head -40
-              rm -rf squashfs-root
-            '
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gtty-appimage-riscv64
-          path: gtty-*.AppImage
+  # Off: the riscv64 AppImage is made by build-appimage.sh's own bundler (there is no
+  # linuxdeploy for riscv64), which copies the shared libraries without their licence
+  # texts. A bundle of LGPL, GPL, MIT and BSD libraries has to carry them. To bring it
+  # back: have the bundler copy the licences, uncomment this job, and add it to the
+  # release job's needs.
+  # appimage-riscv64:
+  #   name: AppImage (riscv64, emulated)
+  #   # No riscv64 runners, and no riscv64 release of linuxdeploy or the AppImage runtime:
+  #   # the build runs in a riscv64 ubuntu:24.04 container (the base the other AppImages are
+  #   # built on) under QEMU user emulation, and build-appimage.sh bundles the libraries itself.
+  #   # For now it runs for a release tag only (the release publishes its AppImage), not on
+  #   # pushes and pull requests.
+  #   if: startsWith(github.ref, 'refs/tags/v')
+  #   runs-on: ubuntu-24.04
+  #   timeout-minutes: 180
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #       with:
+  #         fetch-depth: 0   # all tags: the version is taken from git describe
+  #     - uses: docker/setup-qemu-action@v3
+  #       with:
+  #         platforms: riscv64
+  #     - name: Cache the Hamlib 4.7.2 build (slow under emulation)
+  #       uses: actions/cache@v4
+  #       with:
+  #         path: hamlib-riscv64
+  #         key: hamlib-4.7.2-riscv64-ubuntu24.04-v1
+  #     - name: Build and smoke test the AppImage in a riscv64 container
+  #       run: |
+  #         docker run --rm --platform linux/riscv64 \
+  #           -e DEBIAN_FRONTEND=noninteractive \
+  #           -v "$PWD:/src" -w /src ubuntu:24.04 bash -euxc '
+  #             uname -m
+  #             apt-get update
+  #             apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config \
+  #               ca-certificates curl file git patchelf squashfs-tools \
+  #               libgtk-4-dev libadwaita-1-dev portaudio19-dev libfftw3-dev libsamplerate0-dev \
+  #               libsndfile1-dev libsqlite3-dev libcurl4-openssl-dev libcodec2-dev libpulse-dev libsecret-1-dev libusb-1.0-0-dev \
+  #               libgdk-pixbuf2.0-dev libglib2.0-dev-bin librsvg2-common adwaita-icon-theme
+  #             # Hamlib 4.7.2 (newer than the distro package; adds recent rigs), as in the other AppImages
+  #             if [ ! -d hamlib-riscv64/usr ]; then
+  #               curl -fsSL -o hamlib.tar.gz https://github.com/Hamlib/Hamlib/releases/download/4.7.2/hamlib-4.7.2.tar.gz
+  #               mkdir hamlib && tar -xzf hamlib.tar.gz -C hamlib --strip-components=1
+  #               (cd hamlib && ./configure --prefix=/usr --without-cxx-binding --disable-static \
+  #                 && make -j"$(nproc)" && make install DESTDIR=/src/hamlib-riscv64)
+  #             fi
+  #             cp -a hamlib-riscv64/. /
+  #             ldconfig
+  #             pkg-config --modversion gtk4 libadwaita-1 hamlib portaudio-2.0 fftw3f samplerate sndfile sqlite3
+  #             cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGTTY_BUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX=/usr
+  #             cmake --build build
+  #             ./packaging/build-appimage.sh
+  #             # smoke test: the CLI inside the bundle, running against the bundled libraries
+  #             file gtty-riscv64.AppImage | grep -q "RISC-V"
+  #             # The AppImage cannot be executed here: its "AI\x02" magic sits in ELF header
+  #             # bytes 8-10, which the qemu-user binfmt_misc mask requires to be zero, so the
+  #             # kernel answers "Exec format error". Unpack the payload after the runtime instead.
+  #             runtime_size="$(stat -c %s packaging/tools/uruntime-*-riscv64)"
+  #             unsquashfs -o "$runtime_size" -d squashfs-root gtty-riscv64.AppImage >/dev/null
+  #             test -x squashfs-root/AppRun
+  #             # ldd reports $ORIGIN/../lib paths unnormalised: squashfs-root/usr/bin/../lib/...
+  #             ldd squashfs-root/usr/bin/gtty | grep -E "squashfs-root/usr/(bin/\.\./)?lib/libgtk-4"
+  #             ldd squashfs-root/usr/bin/gtty-cli | grep -E "squashfs-root/usr/(bin/\.\./)?lib/libhamlib"
+  #             ./squashfs-root/usr/bin/gtty-cli rigs "ft-710" | head -2
+  #             ./squashfs-root/usr/bin/gtty-cli encode "CQ CQ DE N0CALL K" /tmp/cq.wav
+  #             ./squashfs-root/usr/bin/gtty-cli decode /tmp/cq.wav | tee /tmp/decoded.txt
+  #             grep -q "CQ CQ DE N0CALL K" /tmp/decoded.txt
+  #             ls squashfs-root/usr/lib | head -40
+  #             rm -rf squashfs-root
+  #           '
+  #     - uses: actions/upload-artifact@v4
+  #       with:
+  #         name: gtty-appimage-riscv64
+  #         path: gtty-*.AppImage
 
   macos-app:
     name: macOS app (${{ matrix.arch }})
@@ -570,7 +574,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     # windows has continue-on-error, so its failing does not stop this job: there is
     # then no gtty-windows-x64 artifact, and the release has no Windows files.
-    needs: [test, deb, appimage, appimage-riscv64, macos-app, windows]
+    needs: [test, deb, appimage, macos-app, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write

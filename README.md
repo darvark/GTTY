@@ -62,7 +62,7 @@ The modem-only view (**Ctrl+M**) is for when a contest logger drives gtty: the b
 
 Packages are attached to each [release](https://github.com/gjyoung1974/GTTY/releases):
 `.deb` for Debian 13 and Ubuntu 24.04, 25.04 and 25.10 (amd64 and arm64), AppImages for
-x86_64, aarch64 and riscv64, a `.dmg` for macOS on Apple silicon, and an experimental
+x86_64 and aarch64, a `.dmg` for macOS on Apple silicon, and an experimental
 `.zip` and installer for 64-bit Windows.
 [Installation](docs/installation.md) has the details for each, the serial-port and
 audio permissions, and the macOS notes.
