@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Character error rate of each engine and of the best-guess stream on simulated HF
 // channels (core/dsp/hf_channel.h), over a range of signal-to-noise ratios.
 //

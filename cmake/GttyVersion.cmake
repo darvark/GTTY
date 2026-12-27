@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 gtty contributors
 # Works out gtty's version from the source tree it is built from, so that a build always
 # says which tag or commit it is. No version number is written anywhere in the sources.
 #

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // A TinyFSK adapter to point gtty at, with no adapter, no rig and no radio: the TinyFSK
 // 1.1.0 sketch (tinyfsk_sim.h) on a pseudo-terminal, at its real speed. It prints what the
 // adapter was told and what it keyed, reads the characters back from its FSK pin, and can

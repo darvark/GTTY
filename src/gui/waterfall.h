@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Scrolling waterfall + spectrum with mark/space cursors. GtkDrawingArea based.
 #pragma once
 #include <gtk/gtk.h>

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Joint-timing character correlator ("ML" decoder in the Gritty style).
 //
 // The front end is the same as the matched-filter engine (complex mixers at

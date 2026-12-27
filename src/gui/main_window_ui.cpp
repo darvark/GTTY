@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // MainWindow: building the widgets, actions, shortcuts and CSS.
 #include "core/version.h"
 #include "main_window_impl.h"

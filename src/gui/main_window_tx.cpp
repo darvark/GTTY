@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // MainWindow: transmit, macros, Tune, CW ID and the rig filter controls.
 #include "main_window_impl.h"
 

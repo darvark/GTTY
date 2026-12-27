@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Text arriving in a receive pane must leave a selection as it was: a selection that
 // reaches the end of the text must not grow, and the primary selection must not be
 // claimed again (on Wayland a claim made without user input loses it).

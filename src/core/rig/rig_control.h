@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Thread-safe Hamlib wrapper with a background poller for frequency/mode.
 #pragma once
 #include <atomic>

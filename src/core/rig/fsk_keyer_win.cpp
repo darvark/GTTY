@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // FskKeyer on Windows (experimental: not yet tried on a radio). See fsk_keyer.cpp for
 // the other systems, whose keying loops these follow, and serial_win.h for how the port
 // is shared with the PTT line.

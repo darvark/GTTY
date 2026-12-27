@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Thread-safe event queue from the DSP / rig / keyer threads to the UI.
 #pragma once
 #include <mutex>

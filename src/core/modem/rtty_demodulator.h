@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Abstract RTTY demodulator interface. Concrete decoders (matched filter,
 // correlator, maximum-likelihood, ...) run side by side in a DecoderBank.
 #pragma once

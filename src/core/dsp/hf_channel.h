@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // HF channel simulator after Watterson: two equal-power paths, each fading as an
 // independent complex Gaussian process with a Gaussian Doppler spectrum (Rayleigh
 // fading), the second delayed against the first. This is the model behind CCIR 520

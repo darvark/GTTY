@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 gtty contributors
 # Build gtty.app and a .dmg for macOS.
 # Expects a configured and built tree in $BUILD_DIR (default: build) on a Mac with the
 # Homebrew dependencies installed, plus: brew install dylibbundler librsvg adwaita-icon-theme

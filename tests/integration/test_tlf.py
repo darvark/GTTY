@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 gtty contributors
 """Integration tests: gtty driven the way TLF drives fldigi.
 
 TLF (https://github.com/Tlf/tlf) is a C program, so its client cannot be

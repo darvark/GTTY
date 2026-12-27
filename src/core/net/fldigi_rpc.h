@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // The fldigi XML-RPC methods loggers call (CQRLOG, TLF, Not1MM, ...), answered from
 // whatever implements FldigiHost. The window does; the tests use a stand-in, so the
 // method table is exercised without a display.

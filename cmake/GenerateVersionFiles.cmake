@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 gtty contributors
 # Run on every build (cmake -P) by the gtty_version target: writes the files that carry
 # the version into OUT_DIR. configure_file() leaves a file alone when its content would
 # not change, so nothing is rebuilt unless the tag or commit did change.

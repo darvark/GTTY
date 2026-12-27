@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Tuning indicator. RTTY: crossed ellipses, X = mark channel, Y = space channel.
 // PSK: phase scope, one vector per symbol for the phase step from the symbol before; a
 // signal tuned in stands upright (no reversal up, reversal down) and leans when it is off.

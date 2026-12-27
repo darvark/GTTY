@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // The maximum-likelihood engine (src/core/modem/ml_demod.cpp) on simulated signals: what
 // any engine must do, and what this one is for (fades, noise between transmissions).
 #include <algorithm>

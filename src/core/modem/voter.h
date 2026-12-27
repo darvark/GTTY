@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Decoder voting: aligns the character streams of the parallel engines by
 // the sample time at which each character ended and emits a merged
 // best-guess stream (confidence-weighted majority per character).

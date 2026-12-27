@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // The transmitter in RTTY with audio keying (AFSK), driven as the sound card and the
 // window's tick drive it: the text and its echo, a stop that lets the queue run out,
 // abort, dropping what is queued, Tune and its time-out, the CW ID, and the PTT events

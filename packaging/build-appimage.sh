@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 gtty contributors
 # Build an AppImage of gtty.
 # Expects a configured and built tree in $BUILD_DIR (default: build) on a host with
 # the runtime libraries installed. Uses linuxdeploy for shared-library collection and
