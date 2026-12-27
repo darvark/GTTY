@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // The sample-rate converter, the waterfall's spectrum, and reading and writing sound files.
 #include <unistd.h>
 

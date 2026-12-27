@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Classic high-performance RTTY demodulator in the MMTTY style:
 //   complex mixers at mark/space -> windowed matched filters (one bit long)
 //   -> envelope detectors -> ATC (per-tone peak normalization) -> slicer

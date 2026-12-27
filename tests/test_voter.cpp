@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Decoder voting: alignment by character end time and confidence-weighted majority.
 #include <memory>
 #include <cmath>

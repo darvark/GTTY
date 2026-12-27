@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // FSK keying and hardware PTT through a TinyFSK v1.1.0 adapter (9600 8N1).
 // Protocol: '[' starts TX, ']' ends it when the adapter's buffer has run out, '\\' ends it
 // at once and drops the buffer, '~4'/'~5'/'~7' set the speed (45.45/50/75 baud), '~0'/'~1'

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // The fldigi XML-RPC methods against a stand-in for the window: what each returns, what
 // it asks of the host, and that every method system.listMethods names is answered.
 #include <set>

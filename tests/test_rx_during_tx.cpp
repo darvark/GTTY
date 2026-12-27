@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Received text around a transmission (issue #47).
 //
 // The receiver is muted while transmitting, but characters decoded before keying were

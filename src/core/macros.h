@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // fldigi-compatible macro tags: <TX> <RX> <TX/RX> <MYCALL> <CALL> <NAME> <MYNAME>
 // <QTH> <MYQTH> <LOC> <MYLOC> <RST> <MYRST> <CNTR> <INCR> <DECR> <XCHG> <LOG>
 // <CLRRX> <CLRTX> <TIME> <ZDT> <CR> <LTRS> <FIGS> <CWID>

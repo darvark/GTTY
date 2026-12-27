@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // Modulator -> channel (noise, frequency offset, resampling) -> demodulator.
 #include <cmath>
 #include <random>

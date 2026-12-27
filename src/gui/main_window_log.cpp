@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // MainWindow: the log row, picking words from the receive panes, callbook lookup, ADIF export.
 #include "main_window_impl.h"
 

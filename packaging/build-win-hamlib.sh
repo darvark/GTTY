@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 gtty contributors
 # Build Hamlib for 64-bit Windows into the directory packaging/fetch-win-sysroot.py
 # made: MSYS2 has no Hamlib package, so this is the one library of gtty's that is
 # compiled here.

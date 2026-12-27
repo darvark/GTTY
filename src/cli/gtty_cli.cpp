@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // gtty-cli: command-line RTTY tools built on the gtty core.
 //   gtty-cli encode "TEXT" out.wav [opts]     generate a WAV file: AFSK RTTY, or PSK, Olivia or Contestia
 //   gtty-cli decode in.wav [opts]             decode a recording

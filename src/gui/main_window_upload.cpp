@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // MainWindow: logged QSOs sent on to the online logbooks: LoTW through the operator's
 // TQSL, the QRZ.com logbook, Wavelog and World Radio League (core/log/log_upload.h). Each QSO as it is logged,
 // or what is still to go on request; what has gone is noted in the logbook file.

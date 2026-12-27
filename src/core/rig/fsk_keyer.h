@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // True-FSK keying of the rig's FSK input through a serial port:
 //   Uart  - the UART itself sends 5N2 at the RTTY baud rate on TXD (custom
 //           baud via termios2 BOTHER on Linux, the IOSSIOSPEED ioctl on macOS;

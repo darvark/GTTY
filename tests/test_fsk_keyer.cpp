@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // The FSK keyer's UART method on a pseudo-terminal: the codes written to the port, in
 // order, with LTRS filling the gaps while keying. A pty takes any baud rate and keeps no
 // time, so timing is not covered here, and it has no DTR or RTS for the bit-banged methods.

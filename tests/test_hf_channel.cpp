@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // The HF channel simulator: mean power kept, Rayleigh fading at the wanted depth,
 // repeatable from its seed, and noise at the level the signal-to-noise ratio asks for.
 #include <cmath>

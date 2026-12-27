@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 gtty contributors
 // MainWindow: construction, the tick and its events, settings and profiles, the receive panes' text.
 #include "main_window_impl.h"
 

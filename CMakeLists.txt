@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 gtty contributors
 cmake_minimum_required(VERSION 3.20)
 
 # The version comes from git (the tag, or the tag and commit): see cmake/GttyVersion.cmake.

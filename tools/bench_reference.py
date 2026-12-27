@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 gtty contributors
 """Play bench_rtty.py's recordings into a reference modem program and score what it prints.
 
 Usage: tools/bench_reference.py [--only NAME] [--limit S] [--start S] [--out DIR]
