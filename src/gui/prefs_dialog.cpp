@@ -59,6 +59,7 @@ struct Prefs {
   GtkWidget *scpPath, *logPath, *wfLo, *wfHi, *wfDir, *fontSize, *theme, *modemOnly;
   GtkWidget *gtEnabled, *gtHost, *gtPort, *gtDecodes, *gtLogged, *gtReply;
   GtkWidget *n1mmEnabled, *n1mmHost, *n1mmPort, *n1mmContacts, *n1mmRadio;
+  GtkWidget *not1mmXdotool;
   GtkWidget *contestId, *contestExchange, *contestSince;
   GtkWidget *cabLocation, *cabOperator, *cabAssisted, *cabBand, *cabPower, *cabTransmitter, *cabOverlay, *cabStation;
   GtkWidget *cabClub, *cabOperators, *cabName, *cabEmail, *cabAddress, *cabSoapbox;
@@ -454,6 +455,7 @@ gboolean onCloseRequest(GtkWindow*, gpointer p) {
   s.n1mmPort = static_cast<int>(value(pr->n1mmPort));
   s.n1mmSendContacts = active(pr->n1mmContacts);
   s.n1mmSendRadio = active(pr->n1mmRadio);
+  s.not1mmXdotool = active(pr->not1mmXdotool);
   {
     // Another contest starts counting today, unless a date was typed with it: last year's
     // running of a contest has the same name.
@@ -932,6 +934,7 @@ void showPrefsDialog(GtkWidget* parent, Settings& s, std::function<void()> onApp
     pr->n1mmContacts = toggle(gn, "Send logged QSOs", s.n1mmSendContacts, "A contactinfo packet for each QSO you log");
     pr->n1mmRadio = toggle(gn, "Send radio status", s.n1mmSendRadio,
                            "A RadioInfo packet when the frequency, the mode or transmit changes, and every 10 seconds");
+    pr->not1mmXdotool = toggle(gn, "Send RX clicks to Not1MM (xdotool)", s.not1mmXdotool, "Types clicked callsigns and exchanges into the Not1MM window (X11 only)");
     GtkWidget* g3 = group(pg, "fldigi-compatible XML-RPC (CQRLOG, TLF, other loggers)");
     pr->rpcEnabled = toggle(g3, "Enable XML-RPC server", s.rpcEnabled, "Loggers that drive fldigi can drive gtty: text, TX/RX, frequency, log fields");
     pr->rpcBind = entry(g3, "Bind address", s.rpcBind);

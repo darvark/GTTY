@@ -150,7 +150,11 @@ class MainWindow {
   void pickWord(GtkTextView* view, double x, double y);
   // The whitespace-delimited word under a point of a receive pane (widget coordinates).
   bool rxTokenAt(GtkTextView* view, double x, double y, GtkTextIter* start, GtkTextIter* end, std::string* text);
-  void prepareOtherShift(GtkTextView* view, double x, double y);   // on right-click: offer the other shift's reading
+  void prepareOtherShift(GtkTextView* view, double x, double y);
+  void sendTokenToNot1mm(const std::string& token, bool advanceField, bool spaceBefore = false) const;
+  void sendKeyToNot1mm(const std::string& keyName) const;
+
+   // on right-click: offer the other shift's reading
   void applyOtherShift();                                          // menu item: rewrite the word in the pane
   void exportAdif();
   void exportCabrillo();
@@ -280,6 +284,8 @@ class MainWindow {
   static void onTxToggled(GtkToggleButton* b, gpointer self);
   static void onTxBufferChanged(GtkTextBuffer*, gpointer self);
   static void onRxClicked(GtkGestureClick* g, int n, double x, double y, gpointer self);
+  static void onRxRightClickEnter(GtkGestureClick* g, int n, double x, double y, gpointer self);
+
   static void onRxSecondaryPressed(GtkGestureClick* g, int n, double x, double y, gpointer self);
   static gboolean onRxQueryTooltip(GtkWidget* view, int x, int y, gboolean keyboard, GtkTooltip* tip, gpointer self);
   static void onMacroClicked(GtkButton* b, gpointer self);

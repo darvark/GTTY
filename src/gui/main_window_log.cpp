@@ -1,9 +1,44 @@
+#include <cstdlib>
 // MainWindow: the log row, picking words from the receive panes, callbook lookup, ADIF export.
 #include "main_window_impl.h"
 
 namespace gtty {
 
 // ------------------------------------------------------------------ logging
+
+void MainWindow::sendTokenToNot1mm(const std::string& token, bool advanceField, bool spaceBefore) const {
+  if (!settings_.not1mmXdotool || token.empty()) return;
+
+  std::string cmd =
+      "WIN=$(xdotool search --onlyvisible --class '^not1mm$' | while read -r id; do "
+      "name=$(xdotool getwindowname \"$id\" 2>/dev/null); "
+      "case \"$name\" in *\"Not1MM v\"* ) echo \"$id\"; break ;; esac; done); "
+      "[ -n \"$WIN\" ] && xdotool windowactivate --sync \"$WIN\" "
+      + std::string(spaceBefore ? "key space sleep 0.04 " : "") +
+      "type --delay 5 -- '" + token + "'"
+      + (advanceField ? " key space" : "") + " &";
+
+  (void)std::system(cmd.c_str());
+}
+
+void MainWindow::sendKeyToNot1mm(const std::string& keyName) const {
+  if (!settings_.not1mmXdotool || keyName.empty()) return;
+
+  std::string cmd =
+      "WIN=$(xdotool search --onlyvisible --class '^not1mm$' | while read -r id; do "
+      "name=$(xdotool getwindowname \"$id\" 2>/dev/null); "
+      "case \"$name\" in *\"Not1MM v\"* ) echo \"$id\"; break ;; esac; done); "
+      "[ -n \"$WIN\" ] && xdotool windowactivate --sync \"$WIN\" sleep 0.08 key --clearmodifiers " + keyName + " &";
+
+  (void)std::system(cmd.c_str());
+}
+
+void MainWindow::onRxRightClickEnter(GtkGestureClick* g, int, double, double, gpointer p) {
+  auto* self = static_cast<MainWindow*>(p);
+  if (!self->settings_.not1mmXdotool) return;
+  gtk_gesture_set_state(GTK_GESTURE(g), GTK_EVENT_SEQUENCE_CLAIMED);
+  self->sendKeyToNot1mm("Return");
+}
 
 void MainWindow::pickWord(GtkTextView* view, double x, double y) {
   int bx, by;
@@ -27,15 +62,28 @@ void MainWindow::pickWord(GtkTextView* view, double x, double y) {
   RxSpan embedded{};
   if (looksLikeCallsign(word)) {
     gtk_editable_set_text(GTK_EDITABLE(callEntry_), word.c_str());
+    sendTokenToNot1mm(word, false);
   } else if (findEmbeddedCall(word, highlightContext(), embedded) && embedded.mark != RxMark::MyCall) {
     // A known call with something stuck to it: take the call, not the junk.
-    gtk_editable_set_text(GTK_EDITABLE(callEntry_), word.substr(embedded.pos, embedded.len).c_str());
+    std::string call = word.substr(embedded.pos, embedded.len);
+    gtk_editable_set_text(GTK_EDITABLE(callEntry_), call.c_str());
+    sendTokenToNot1mm(call, false);
   } else if (word.size() == 3 && word[0] == '5' && std::isdigit(static_cast<unsigned char>(word[1])) && std::isdigit(static_cast<unsigned char>(word[2]))) {
     gtk_editable_set_text(GTK_EDITABLE(rstREntry_), word.c_str());
   } else if (std::all_of(word.begin(), word.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)); })) {
     gtk_editable_set_text(GTK_EDITABLE(exchEntry_), word.c_str());
+    sendTokenToNot1mm(word, false, true);
   } else if (std::all_of(word.begin(), word.end(), [](char c) { return std::isalpha(static_cast<unsigned char>(c)); }) && word.size() >= 2) {
     gtk_editable_set_text(GTK_EDITABLE(nameEntry_), word.c_str());
+    if (word.size() == 2 || word.size() == 3) {
+      const bool isIgnoredToken =
+          word == "CQ" || word == "TU" || word == "BK" || word == "KN" ||
+          word == "UR" || word == "QRZ" || word == "QSL" || word == "RST" ||
+          word == "AGN" || word == "PSE";
+      if (!isIgnoredToken) {
+        sendTokenToNot1mm(word, false, true);
+      }
+    }
   }
 }
 
