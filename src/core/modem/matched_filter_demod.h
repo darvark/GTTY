@@ -77,6 +77,7 @@ class MatchedFilterDemod : public RttyDemodulator {
   uint64_t pos_ = 0;         // input samples processed
   uint64_t chars_ = 0, framingErrors_ = 0;
 
+  AtcDecision atcDecision_;
   BaudotDecoder baudot_;
   std::vector<ScopePoint> scope_;
   int scopeDecim_ = 0;
