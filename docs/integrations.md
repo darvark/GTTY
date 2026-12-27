@@ -192,6 +192,14 @@ Three connections are involved. Only the first is needed.
 
 Not1MM only sends text to gtty. It does not read the receive text, so you read the callsign and exchange in gtty and type them in Not1MM.
 
+On an X11 desktop gtty can do the typing. With **Send RX clicks to Not1MM (xdotool)** ticked under *Preferences → Integration*, and `xdotool` installed:
+
+- a click on a callsign in a receive pane types it into Not1MM's callsign field;
+- a click on a number, or on a word of two or three letters (a state or province), presses Space first and types it into the exchange field. CQ, TU, BK, KN, UR, QRZ, QSL, RST, AGN and PSE are left out;
+- a right-click in a receive pane presses Return in Not1MM, which with its ESM on sends the next message or logs the QSO. While the option is on, the right-click no longer opens the pane's menu.
+
+Each click brings Not1MM's window to the front. This does not work under Wayland, where `xdotool` cannot find or type into another program's window. Contributed by Stephane Montpetit, VE2SG.
+
 ### 1. Share the rig through rigctld
 
 Only one program can hold the CAT port, so both go through `rigctld` (Debian and Ubuntu: `libhamlib-utils`). Start it for your rig before the other two, for example for an FT-710:

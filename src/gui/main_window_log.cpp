@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 gtty contributors
-#include <cstdlib>
 // MainWindow: the log row, picking words from the receive panes, callbook lookup, ADIF export.
 #include "main_window_impl.h"
 
@@ -8,31 +7,38 @@ namespace gtty {
 
 // ------------------------------------------------------------------ logging
 
+namespace {
+// Not1MM's main window, by its class and title, or nothing to do. X11 only: xdotool finds
+// no windows under Wayland.
+constexpr char kFindNot1mm[] =
+    "WIN=$(xdotool search --onlyvisible --class '^not1mm$' | while read -r id; do "
+    "name=$(xdotool getwindowname \"$id\" 2>/dev/null); "
+    "case \"$name\" in *\"Not1MM v\"*) echo \"$id\"; break ;; esac; done); "
+    "[ -n \"$WIN\" ] || exit 0; ";
+
+// Runs a shell script without waiting for it. What comes from the receive pane is handed
+// over as arguments ($1, $2, ...), never written into the script: the text was sent by
+// someone else.
+void runDetached(const std::string& script, const std::string& a1, const std::string& a2 = "", const std::string& a3 = "") {
+  const char* argv[] = {"sh", "-c", script.c_str(), "gtty", a1.c_str(), a2.c_str(), a3.c_str(), nullptr};
+  g_spawn_async(nullptr, const_cast<char**>(argv), nullptr, G_SPAWN_SEARCH_PATH, nullptr, nullptr, nullptr, nullptr);
+}
+}  // namespace
+
 void MainWindow::sendTokenToNot1mm(const std::string& token, bool advanceField, bool spaceBefore) const {
   if (!settings_.not1mmXdotool || token.empty()) return;
-
-  std::string cmd =
-      "WIN=$(xdotool search --onlyvisible --class '^not1mm$' | while read -r id; do "
-      "name=$(xdotool getwindowname \"$id\" 2>/dev/null); "
-      "case \"$name\" in *\"Not1MM v\"* ) echo \"$id\"; break ;; esac; done); "
-      "[ -n \"$WIN\" ] && xdotool windowactivate --sync \"$WIN\" "
-      + std::string(spaceBefore ? "key space sleep 0.04 " : "") +
-      "type --delay 5 -- '" + token + "'"
-      + (advanceField ? " key space" : "") + " &";
-
-  (void)std::system(cmd.c_str());
+  // $1 the text, $2 a space before it (into the exchange field), $3 a space after it
+  runDetached(std::string(kFindNot1mm) +
+                  "xdotool windowactivate --sync \"$WIN\"; "
+                  "[ \"$2\" = 1 ] && xdotool key space sleep 0.04; "
+                  "xdotool type --delay 5 -- \"$1\"; "
+                  "[ \"$3\" = 1 ] && xdotool key space; exit 0",
+              token, spaceBefore ? "1" : "0", advanceField ? "1" : "0");
 }
 
 void MainWindow::sendKeyToNot1mm(const std::string& keyName) const {
   if (!settings_.not1mmXdotool || keyName.empty()) return;
-
-  std::string cmd =
-      "WIN=$(xdotool search --onlyvisible --class '^not1mm$' | while read -r id; do "
-      "name=$(xdotool getwindowname \"$id\" 2>/dev/null); "
-      "case \"$name\" in *\"Not1MM v\"* ) echo \"$id\"; break ;; esac; done); "
-      "[ -n \"$WIN\" ] && xdotool windowactivate --sync \"$WIN\" sleep 0.08 key --clearmodifiers " + keyName + " &";
-
-  (void)std::system(cmd.c_str());
+  runDetached(std::string(kFindNot1mm) + "xdotool windowactivate --sync \"$WIN\" sleep 0.08 key --clearmodifiers \"$1\"", keyName);
 }
 
 void MainWindow::onRxRightClickEnter(GtkGestureClick* g, int, double, double, gpointer p) {
