@@ -101,6 +101,7 @@ struct Settings {
   bool afc = true;
   bool atc = true;
   bool spectralAfc = false;
+  bool adaptiveNotch = false;
   double afcRangeHz = 60;
   float squelch = 0.0f;
   bool netTx = true;          // TX follows AFC-tracked RX tones

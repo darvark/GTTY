@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "core/audio/wav_file.h"
+#include "core/dsp/adaptive_notch.h"
 #include "core/dsp/resampler.h"
 #include "core/dsp/sliding_window.h"
 #include "core/dsp/rtty_acquisition.h"
@@ -98,6 +99,15 @@ int main() {
     db[550] = -30; db[465] = -30;
     CHECK(findRttyOffset(db, binHz, p, 200, offset));
     CHECK(std::fabs(offset - 100) < 3);
+  }
+  {
+    AdaptiveNotch notch;
+    auto x = tone(1500, 12000, 2.0);
+    std::vector<float> y;
+    for (float sample : x) y.push_back(notch.process(sample));
+    CHECK(rms(y, 12000, y.size()) < 0.1 * rms(x, 12000, x.size()));
+    notch.reset();
+    CHECK(std::fabs(notch.process(x[1]) - x[1]) < 1e-6);
   }
   // ----------------------------------------------- resampler
   for (double inRate : {48000.0, 44100.0, 8000.0, 96000.0}) {
