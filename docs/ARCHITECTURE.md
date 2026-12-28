@@ -138,6 +138,17 @@ stand-in, so every method is exercised without a display. The handler runs on
 the server thread, so the window bridges each call onto the GTK main loop with
 `g_idle_add` and waits on a future (3 s timeout). Received text is kept in a
 growing string so `text.get_rx(start, len)` offsets stay stable within a session.
+
+Two methods are gtty's own, both experimental. `gtty.get_contest_clicks` reads
+`ContestClicks` (`contest_clicks.cpp`): each double-clicked receive word is
+classified as a callsign or an exchange (`contestClickAt`) and appended to a list
+of the last 256 clicks,
+numbered within a session; a client passes the cursor of its last answer and gets
+what was clicked since, so several clients can read the same clicks.
+`gtty.transmit_text` sends its argument as literal RTTY text and returns to receive
+when it has gone out; it is refused outside RTTY, while transmitting and while
+unsent text waits in the TX pane. The formats are in
+[Integrations](integrations.md#contest-logger-click-feed-and-literal-transmit).
 The server starts listening only when the window has painted its first frame:
 before that the main loop can be busy for seconds on a slow machine and a
 logger's first call would time out.

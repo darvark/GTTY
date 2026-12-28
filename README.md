@@ -2,7 +2,7 @@
 
 ### for PC and Mac (Linux, macOS™, and experimentally on Windows™)
 
-gtty is a GTK4/libadwaita RTTY modem  and terminal that supports contest loggers.
+gtty is a GTK4/libadwaita RTTY modem and terminal that supports contest loggers.
 It builds and runs natively on Linux and on macOS.      
 
 A Windows build exists and is experimental: see [Windows](#windows-experimental) below.
@@ -52,7 +52,9 @@ The modem-only view (**Ctrl+M**) is for when a contest logger drives gtty: the b
   and Xlog; a telnet spot feed of what the Skimmer hears; PSK Reporter; a DX cluster
   band map. [Integrations](docs/integrations.md), [DX cluster](docs/cluster.md)
 - **Contest loggers**: Not1MM and TLF send their messages through gtty, share the rig
-  through rigctld, and show the Skimmer's spots in their own band maps.
+  through rigctld, and show the Skimmer's spots in their own band maps. An experimental
+  click feed reports the words you double-click to
+  [Contest Logger](docs/integrations.md#contest-logger-click-feed-and-literal-transmit).
   [Not1MM](docs/integrations.md#using-gtty-with-not1mm),
   [TLF](docs/integrations.md#using-gtty-with-tlf)
 - **Configurations**, as in WSJT-X: named, complete sets of settings for a contest, a
