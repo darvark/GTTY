@@ -7,6 +7,7 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <chrono>
 #include <string>
 #include <vector>
 
@@ -155,6 +156,8 @@ class MainWindow {
   void prepareOtherShift(GtkTextView* view, double x, double y);   // on right-click: offer the other shift's reading
   // With "Send RX clicks to Not1MM" on: type a clicked word, or press a key, in Not1MM's window (xdotool, X11).
   void sendTokenToNot1mm(const std::string& token, bool advanceField, bool spaceBefore = false) const;
+  mutable std::string lastNot1mmToken_;
+  mutable std::chrono::steady_clock::time_point lastNot1mmSent_{};
   void sendKeyToNot1mm(const std::string& keyName) const;
   void applyOtherShift();                                          // menu item: rewrite the word in the pane
   void exportAdif();
