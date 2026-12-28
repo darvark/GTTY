@@ -2,7 +2,7 @@
 
 ### for PC and Mac (Linux, macOS™, and experimentally on Windows™)
 
-gtty is a GTK4/libadwaita RTTY terminal with a modern contest-style feature set.
+gtty is a GTK4/libadwaita RTTY modem  and terminal that supports contest loggers.
 It builds and runs natively on Linux and on macOS.      
 
 A Windows build exists and is experimental: see [Windows](#windows-experimental) below.
