@@ -68,27 +68,45 @@ Several programs can use the server at the same time, for example a contest logg
 
 With a logger in charge, the [modem-only view](main-window.md#modem-only-view) (the default; *Preferences → Station*, or **Ctrl+M**) hides gtty's own band buttons, macros and log row.
 
-### Contest Logger double-clicks
+### Contest Logger: click feed and literal transmit
 
-gtty exposes `gtty.get_contest_clicks` and `gtty.transmit_text`,
-used by Contest Logger. `gtty.transmit_text` accepts one non-empty literal
-string, starts RTTY transmission and returns to RX after the text is sent.
-It rejects a non-RTTY modem, active TX, or unsent text in the TX buffer. The
-response acknowledges the request, not successful on-air transmission.
-Double-click a callsign in a receive pane to send it to the logger, or double-click
-an exchange following `599` or `5NN` on the same line. Up to three words after
-the report are treated as exchange, so check ambiguous text before logging.
-Single clicks retain their usual gtty behavior.
+Two methods outside fldigi's set, `gtty.get_contest_clicks` and `gtty.transmit_text`, let a logger take the words you click in gtty and send text through it. They were contributed by darvark for [Contest Logger](https://github.com/darvark/contest_logger). Both are experimental: the click gesture and the format of the feed may change while other loggers are being fitted to it.
 
-The method takes a string cursor and returns a string beginning
-`v1|SESSION|HEAD|STATUS`, followed by zero or more newline-separated
-`SEQUENCE|call|WORD` or `SEQUENCE|exchange|WORD` entries. The initial empty
-cursor returns `initial` and the current head without old events. Subsequent
-requests use `SESSION:HEAD`; `ok` returns all later events. A changed instance
-or invalid cursor returns `reset`, and a cursor older than the 256-event buffer
-returns `overflow`; both return the current head without replay. Each client
-maintains its own cursor. The XML-RPC server has no authentication; bind it only
-to a trusted interface.
+#### What a double-click does
+
+Double-click a word in a receive pane. gtty decides whether it is a callsign or an exchange and puts it in a list that a logger reads with `gtty.get_contest_clicks`. Nothing is transmitted or logged: what happens to the word is up to the logger. With no logger reading the list, the double-click has no further effect.
+
+| Double-clicked word | Reported as |
+|---|---|
+| One of the first three words after `599` or `5NN` on the same line | `exchange` |
+| Any other word that looks like a callsign | `call` |
+| `599` or `5NN` itself, and anything else | not reported |
+
+- `DE`, `TU`, `CQ`, `QRZ`, `K`, `SK` and `QSL` end the exchange: a callsign after one of them is a `call` again.
+- A report run together with the exchange is split: a double-click on the `123` of `599123` reports `123`. A double-click on the `599` part reports nothing.
+- Words are reported in upper case, without punctuation at either end. A word of more than 32 characters, or with a character other than letters, digits and `/` inside it, is not reported.
+- Only the position on the line counts for an exchange, so a callsign within three words after the report is reported as `exchange`. Check ambiguous text before logging.
+
+A single click keeps its usual effect (see [Receive panes](main-window.md#receive-panes)), and a double-click has it as well, since it begins with a single click: the word also goes to gtty's own log row. With **Send RX clicks to Not1MM (xdotool)** on, the word is also typed into Not1MM, once.
+
+#### `gtty.get_contest_clicks`
+
+The method takes a string cursor and returns a string beginning `v1|SESSION|HEAD|STATUS`, followed by zero or more newline-separated `SEQUENCE|call|WORD` or `SEQUENCE|exchange|WORD` entries.
+
+| Cursor | `STATUS` | Entries returned |
+|---|---|---|
+| Empty (the first call) | `initial` | None: clicks made before the first call are not replayed |
+| `SESSION:HEAD` from the last answer | `ok` | Every click since |
+| From another run of gtty, or not a valid cursor | `reset` | None |
+| Older than the 256 clicks gtty keeps | `overflow` | None |
+
+After every answer the next cursor is `SESSION:HEAD` of that answer. Each client keeps its own cursor, so several can read the same clicks.
+
+#### `gtty.transmit_text`
+
+Takes one non-empty string, starts an RTTY transmission of it and returns to receive when the text has gone out. The text is sent as it is: fldigi's `^r` is not acted on, and none is needed. The call is refused when the modem is not in RTTY, while gtty is transmitting, and while unsent text is waiting in the TX pane. The answer acknowledges the request; it does not say that the text went out on the air.
+
+The XML-RPC server has no authentication; bind it only to a trusted interface.
 
 ## Using gtty with TLF
 
@@ -188,6 +206,7 @@ gtty answers the fldigi methods loggers use:
 | Frequency and TX | `main.get_frequency`, `main.set_frequency`, `main.inc_frequency`, `main.tx`, `main.rx`, `main.abort`, `main.get_trx_status`, `main.get_trx_state`, `main.get_sideband` |
 | Decoder | `main.get_afc`, `main.set_afc`, `main.toggle_afc`, `main.get_squelch`, `main.set_squelch`, `main.toggle_squelch`, `main.get_squelch_level`, `main.set_squelch_level`, `main.get_reverse`, `main.set_reverse`, `main.toggle_reverse` |
 | Text | `text.get_rx_length`, `text.get_rx`, `text.clear_rx`, `text.add_tx`, `text.add_tx_bytes`, `text.clear_tx` |
+| gtty's own | `gtty.get_contest_clicks`, `gtty.transmit_text` (see [Contest Logger](#contest-logger-click-feed-and-literal-transmit)) |
 | Macros | `main.run_macro` (0-based), `main.get_max_macro_id` |
 | Log fields | `log.get_call`, `log.set_call`, `log.get_name`, `log.set_name`, `log.get_rst_in`, `log.set_rst_in`, `log.get_rst_out`, `log.set_rst_out`, `log.get_exchange`, `log.set_exchange`, `log.get_serial_number`, `log.set_serial_number`, `log.get_serial_number_sent`, `log.get_frequency`, `log.get_date_on`, `log.get_time_on`, `log.get_time_off`, `log.get_band`, `log.get_locator`, `log.set_locator`, `log.get_qth`, `log.set_qth`, `log.clear` |
 | Rig | `rig.get_name`, `rig.set_name`, `rig.get_frequency`, `rig.set_frequency`, `rig.get_mode`, `rig.set_mode`, `rig.get_modes`, `rig.get_notch`, `rig.set_notch` |
@@ -212,7 +231,7 @@ Three connections are involved. Only the first is needed.
 | rigctld | Frequency, mode and PTT of the rig, shared by both programs | `rigctld`, port 4532 |
 | Skimmer spot feed | Stations gtty hears calling CQ, for Not1MM's band map | gtty listens on 127.0.0.1:7300 |
 
-Not1MM only sends text to gtty. It does not read the receive text, so you read the callsign and exchange in gtty and type them in Not1MM.
+Not1MM only sends text to gtty. It reads neither the receive text nor the [click feed](#contest-logger-click-feed-and-literal-transmit), so you read the callsign and exchange in gtty and type them in Not1MM, unless gtty types them for you:
 
 On an X11 desktop gtty can do the typing. With **Send RX clicks to Not1MM (xdotool)** ticked under *Preferences → Integration*, and `xdotool` installed:
 
@@ -299,12 +318,12 @@ Start `rigctld`, then gtty, then Not1MM. Keep the keyboard focus in Not1MM, and 
 | **Enter** | Logs the QSO |
 | **Alt+B** | The band map |
 
-A QSO when running: **F1** calls CQ. When a station answers, read its callsign in gtty's Best guess pane and type it in Not1MM, then **F2** and **F3** send its call and your exchange. Read its exchange in gtty, type it, and **Enter** logs it.
+A QSO when running: **F1** calls CQ. When a station answers, read its callsign in gtty's Best guess pane and type it in Not1MM (or click it, with the xdotool option on), then **F2** and **F3** send its call and your exchange. Read its exchange in gtty, type it, and **Enter** logs it.
 
 Things that differ from working with fldigi or with gtty alone:
 
 - **Escape in Not1MM does not stop gtty.** Not1MM has no way to tell the modem to stop. To cut a message short, click the gtty window and press **Esc**, or use its **Abort** button.
-- **Clicking a callsign in gtty's receive text does not reach Not1MM.** It fills gtty's own Call field, which the modem-only view hides. Callsigns reach Not1MM by typing, or by clicking a spot in its band map.
+- **Clicking a callsign in gtty's receive text does not reach Not1MM by itself.** It fills gtty's own Call field, which the modem-only view hides. Callsigns reach Not1MM by typing, by clicking a spot in its band map, or, on X11, through **Send RX clicks to Not1MM (xdotool)** as described above.
 - **The log is Not1MM's.** gtty's logbook, serial number and contest settings are not used, and gtty's own F-key macros are not Not1MM's messages.
 - With *Enable ESM* (*File → Configuration Settings → Options*) Enter sends the messages in turn. They go out through gtty like the F-keys; this is not among the things the tests cover.
 
