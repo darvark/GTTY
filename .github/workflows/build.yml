@@ -154,14 +154,17 @@ jobs:
           # randomisation: run the tests without it.
           runuser -u ci -- setarch "$(uname -m)" -R ctest --test-dir build --output-on-failure --timeout 1800 ${{ matrix.sanitizer.exclude }}
 
+  # On the project's own Mac (self-hosted, macOS, ARM64) for a push and for a pull request
+  # from a branch of this repository. A pull request from a fork runs on GitHub's runner:
+  # its code is somebody else's, and a self-hosted runner is a machine it would stay on.
   test-macos:
     name: Build and test (macOS ${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted", "macOS", "ARM64"]') || matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { arch: arm64, runner: macos-15 }
+          - { arch: arm64, runner: macos-15 }   # the runner for a pull request from a fork
     steps:
       - uses: actions/checkout@v4
         with:
