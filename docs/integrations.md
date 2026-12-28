@@ -70,7 +70,7 @@ With a logger in charge, the [modem-only view](main-window.md#modem-only-view) (
 
 ### Contest Logger double-clicks
 
-This modified build exposes `gtty.get_contest_clicks` and `gtty.transmit_text`,
+gtty exposes `gtty.get_contest_clicks` and `gtty.transmit_text`,
 used by Contest Logger. `gtty.transmit_text` accepts one non-empty literal
 string, starts RTTY transmission and returns to RX after the text is sent.
 It rejects a non-RTTY modem, active TX, or unsent text in the TX buffer. The
