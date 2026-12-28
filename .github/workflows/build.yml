@@ -169,6 +169,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0   # all tags: the version is taken from git describe
+      - name: Find Homebrew
+        # A self-hosted runner started as a service has the system's PATH, without Homebrew.
+        run: |
+          for dir in /opt/homebrew/bin /usr/local/bin; do
+            if [ -x "$dir/brew" ]; then echo "$dir" >> "$GITHUB_PATH"; exit 0; fi
+          done
+          echo "::error::Homebrew is not installed on this runner (https://brew.sh)"; exit 1
       - name: Install dependencies
         run: |
           # Not fatal: "brew update" also fetches taps the runner image came with, and one
