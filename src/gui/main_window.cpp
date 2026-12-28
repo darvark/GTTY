@@ -217,6 +217,7 @@ void MainWindow::applyRttyParams(bool resetAfc) {
   sidebandSwapped_ = sidebandSwap();
   c.params = active;
   c.afc = settings_.afc;
+  c.spectralAfc = settings_.spectralAfc;
   c.atc = settings_.atc;
   c.afcRangeHz = settings_.afcRangeHz;
   c.squelch = settings_.squelch;

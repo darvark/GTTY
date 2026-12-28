@@ -15,6 +15,7 @@
 #include "core/audio/wav_file.h"
 #include "core/dsp/resampler.h"
 #include "core/dsp/sliding_window.h"
+#include "core/dsp/rtty_acquisition.h"
 #include "core/dsp/spectrum.h"
 #include "check.h"
 
@@ -75,6 +76,28 @@ int main() {
     std::complex<float> result;
     for (int i = 0; i < 1000000; ++i) result = filter.process({0.75f, -0.5f});
     CHECK(std::abs(result - std::complex<float>{1.5f, -1.0f}) < 1e-5f);
+  }
+  {
+    const double binHz = 2.0;
+    RttyParams p;
+    p.markFreq = 1000;
+    p.shift = 170;
+    std::vector<float> db(1501, -80.f);
+    double offset = 0;
+    CHECK(!findRttyOffset(db, binHz, p, 200, offset));
+    db[550] = -30; db[635] = -30;
+    CHECK(findRttyOffset(db, binHz, p, 200, offset));
+    CHECK(std::fabs(offset - 100) < 3);
+    db[450] = -30; db[535] = -30;
+    CHECK(!findRttyOffset(db, binHz, p, 200, offset));
+    std::fill(db.begin(), db.end(), -80.f);
+    db[550] = -30;
+    CHECK(!findRttyOffset(db, binHz, p, 200, offset));
+    p.reverse = true;
+    std::fill(db.begin(), db.end(), -80.f);
+    db[550] = -30; db[465] = -30;
+    CHECK(findRttyOffset(db, binHz, p, 200, offset));
+    CHECK(std::fabs(offset - 100) < 3);
   }
   // ----------------------------------------------- resampler
   for (double inRate : {48000.0, 44100.0, 8000.0, 96000.0}) {

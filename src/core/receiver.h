@@ -72,7 +72,7 @@ class Receiver {
   // Skimmer across [loHz, hiHz] in stepHz steps; off when stepHz <= 0.
   void setSkimmer(bool on, double loHz, double hiHz, double stepHz);
   bool skimmerOn() const { return skimmerOn_; }
-  void resetAfc() { std::lock_guard<std::mutex> lk(mu_); bank_.resetAfcAll(); psk_.resetAfc(); olivia_.resetAfc(); ++afcEpoch_; }
+  void resetAfc();
   // Counts the AFC resets. A DemodStatusEvent carries the count it was taken under, so that
   // one still in the queue from before a reset can be told from one after it.
   unsigned afcEpoch() const { return afcEpoch_.load(); }
@@ -124,6 +124,9 @@ class Receiver {
   std::vector<float> resampled_, spectrumDb_, filtered_;
   std::vector<double> notchFreqs_;
   std::vector<Biquad> notchFilters_;
+  bool acquisitionDone_ = false;
+  int acquisitionStable_ = 0;
+  double acquisitionOffset_ = 0;
   std::vector<std::string> pendingText_;
   std::thread thread_;
   mutable std::mutex mu_;  // serializes configuration changes against the DSP thread

@@ -35,6 +35,29 @@ void feed(Receiver& rx, const std::vector<float>& y) {
 }  // namespace
 
 int main() {
+  for (RxMode mode : {RxMode::Rtty, RxMode::Psk31, RxMode::Olivia8_500}) {
+    EventQueue events;
+    Receiver receiver(nullptr, &events);
+    receiver.setMode(mode);
+    const unsigned beforeReset = receiver.afcEpoch();
+    receiver.flushEvents();
+    receiver.resetAfc();
+    const unsigned afterReset = receiver.afcEpoch();
+    CHECK(beforeReset != afterReset);
+    receiver.flushEvents();
+    bool sawOld = false, sawNew = false;
+    Event event;
+    while (events.pop(event)) {
+      if (auto* status = std::get_if<DemodStatusEvent>(&event)) {
+        if (status->afcEpoch == beforeReset) sawOld = true;
+        else if (status->afcEpoch == afterReset) sawNew = true;
+        else CHECK(false);
+      }
+    }
+    CHECK(sawOld);
+    CHECK(sawNew);
+  }
+
   RttyParams p;
   DemodConfig c;
   c.params = p;

@@ -62,6 +62,13 @@ The scope plots the filtered mark channel against the filtered space channel. A 
 
 With **Net** ticked, the transmitter uses the AFC-tracked tones rather than the nominal ones, so you answer a station exactly on its frequency even if it is a little off yours. Untick Net when you run a frequency and want to stay put.
 
+**Experimental spectral AFC acquisition**, under *Preferences → RTTY → Decoder*, looks
+for a pair of tones within the AFC range before ordinary AFC takes over. It waits for
+three consistent spectra and rejects competing pairs, but can still select another
+station or two unrelated carriers. It searches again after Reset AFC or a retune; the
+codec2 comparison engine uses its own estimator. It is off by default. Check the
+waterfall and AFC offset before transmitting, especially with Net enabled.
+
 ## ATC
 
 **ATC** (automatic threshold control) normalizes the mark and space envelopes by their recent peaks before the decision between them is made. It is what keeps the decoder working through selective fading, where one tone drops while the other holds. Leave it on; the time constant can be tuned per engine in *Preferences → Decoders* (Custom mode).
