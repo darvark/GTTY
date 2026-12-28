@@ -32,6 +32,8 @@ nav_order: 16
 | Waterfall | Right click | Retune the rig so the signal lands on the nominal tones |
 | Waterfall | Middle click | Place or remove a notch |
 | Receive pane | Click a word | Fill Call, RST R, Exch rcvd or Name |
+| Receive pane | Double-click a word | Also report a callsign or exchange to a logger reading the [click feed](integrations.md#contest-logger-click-feed-and-literal-transmit) |
+| Receive pane | Right click a word | Offer the word's reading in the other shift |
 | Macro button | Right click | Edit the macro |
 | Band map, Skimmer list | Click a row | QSY or retune, and take the callsign |
 | Band button | Hover | Show the frequency |
@@ -61,7 +63,7 @@ nav_order: 16
 |---|---|
 | **Audio** | Input and output device, input and output channel |
 | **Rig** | Hamlib model, device, speed; PTT method and device, poll interval; filter width on connect; dial frequency without rig |
-| **RTTY** | Baud, tone preset, mark and space tones, follow the rig's sideband, stop bits; character set, unshift on space; AFC range, Net |
+| **RTTY** | Baud, tone preset, mark and space tones, follow the rig's sideband, stop bits; character set, unshift on space; AFC range, experimental spectral AFC acquisition, experimental adaptive interference filter, Net |
 | **Decoders** | Per engine: enabled, pane, vote, mode and custom values; best-guess pane and whether it sits below (default) or above the engine panes; Skimmer, channel step and callsigns on the waterfall; the radio's built-in decoder (serial device and speed) |
 | **Transmit** | Keying method, FSK device and polarity, diddle, word mode, AFSK level; PTT through rig, rig mode on TX, LTRS preamble, PTT lead; for PSK, Olivia and Contestia their audio level, rig mode on TX, PSK preamble and postamble, Olivia edge tones; Auto RX and delay, clear TX pane; Auto CQ interval and macro; TX monitor level; CW ID; Tune time-out |
 | **Station** | Callsign, name, QTH, grid; logbook, SCP and country file paths; waterfall range and direction; font size; timestamps; session file; appearance |
