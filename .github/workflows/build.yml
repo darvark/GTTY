@@ -154,18 +154,28 @@ jobs:
           # randomisation: run the tests without it.
           runuser -u ci -- setarch "$(uname -m)" -R ctest --test-dir build --output-on-failure --timeout 1800 ${{ matrix.sanitizer.exclude }}
 
+  # On the project's own Mac (self-hosted, macOS, ARM64) for a push and for a pull request
+  # from a branch of this repository. A pull request from a fork runs on GitHub's runner:
+  # its code is somebody else's, and a self-hosted runner is a machine it would stay on.
   test-macos:
     name: Build and test (macOS ${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted", "macOS", "ARM64"]') || matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { arch: arm64, runner: macos-15 }
+          - { arch: arm64, runner: macos-15 }   # the runner for a pull request from a fork
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0   # all tags: the version is taken from git describe
+      - name: Find Homebrew
+        # A self-hosted runner started as a service has the system's PATH, without Homebrew.
+        run: |
+          for dir in /opt/homebrew/bin /usr/local/bin; do
+            if [ -x "$dir/brew" ]; then echo "$dir" >> "$GITHUB_PATH"; exit 0; fi
+          done
+          echo "::error::Homebrew is not installed on this runner (https://brew.sh)"; exit 1
       - name: Install dependencies
         run: |
           # Not fatal: "brew update" also fetches taps the runner image came with, and one
@@ -417,18 +427,27 @@ jobs:
   #         name: gtty-appimage-riscv64
   #         path: gtty-*.AppImage
 
+  # On the project's own Mac, as test-macos is and with the same exception for a pull
+  # request from a fork. A release's disk image is built there.
   macos-app:
     name: macOS app (${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted", "macOS", "ARM64"]') || matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { arch: arm64, runner: macos-15 }
+          - { arch: arm64, runner: macos-15 }   # the runner for a pull request from a fork
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0   # all tags: the version is taken from git describe
+      - name: Find Homebrew
+        # A self-hosted runner started as a service has the system's PATH, without Homebrew.
+        run: |
+          for dir in /opt/homebrew/bin /usr/local/bin; do
+            if [ -x "$dir/brew" ]; then echo "$dir" >> "$GITHUB_PATH"; exit 0; fi
+          done
+          echo "::error::Homebrew is not installed on this runner (https://brew.sh)"; exit 1
       - name: Install dependencies
         run: |
           # Not fatal: "brew update" also fetches taps the runner image came with, and one
@@ -446,6 +465,8 @@ jobs:
         run: ./packaging/build-macos-app.sh
       - name: Smoke test the bundle (CLI inside the mounted disk image)
         run: |
+          # A run that stopped half way leaves the image mounted on a runner that is kept.
+          hdiutil detach -force /tmp/gtty-dmg 2>/dev/null || true
           hdiutil attach -nobrowse -readonly -mountpoint /tmp/gtty-dmg gtty-*.dmg
           ls /tmp/gtty-dmg/gtty.app/Contents/Frameworks | head -60
           cli=/tmp/gtty-dmg/gtty.app/Contents/MacOS/gtty-cli
@@ -453,7 +474,8 @@ jobs:
           "$cli" decode /tmp/cq.wav | tee /tmp/decoded.txt
           grep -q "CQ CQ DE N0CALL K" /tmp/decoded.txt
           "$cli" rigs "ft-710" | head -2
-          hdiutil detach /tmp/gtty-dmg
+          # On a Mac in use something (Spotlight, for one) may still have the volume open.
+          hdiutil detach /tmp/gtty-dmg || { sleep 3; hdiutil detach -force /tmp/gtty-dmg; }
       - uses: actions/upload-artifact@v4
         with:
           name: gtty-macos-${{ matrix.arch }}
