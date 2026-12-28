@@ -3,7 +3,7 @@
 // Text arriving in a receive pane must leave a selection as it was: a selection that
 // reaches the end of the text must not grow, and the primary selection must not be
 // claimed again (on Wayland a claim made without user input loses it).
-// Needs a display; skipped (exit 77) without one.
+// Needs a display with a screen; skipped (exit 77) without one.
 #include <gtk/gtk.h>
 
 #include <string>
@@ -30,6 +30,19 @@ std::string selected(GtkTextBuffer* buf) {
 
 int main() {
   if (!gtk_init_check()) { std::printf("no display, skipped\n"); return 77; }
+  // A Mac without a screen (a headless build machine) has a display to GTK, and AppKit
+  // aborts when the window is made: skipped there too.
+  GListModel* monitors = gdk_display_get_monitors(gdk_display_get_default());
+  bool screen = false;
+  for (guint i = 0; i < g_list_model_get_n_items(monitors); ++i) {
+    auto* monitor = static_cast<GdkMonitor*>(g_list_model_get_item(monitors, i));
+    GdkRectangle area;
+    gdk_monitor_get_geometry(monitor, &area);
+    std::printf("monitor %u: %dx%d at %d,%d\n", i, area.width, area.height, area.x, area.y);
+    if (area.width > 0 && area.height > 0) screen = true;
+    g_object_unref(monitor);
+  }
+  if (!screen) { std::printf("no screen, skipped\n"); return 77; }
   GtkWidget* win = gtk_window_new();
   GtkWidget* view = gtk_text_view_new();
   gtk_text_view_set_editable(GTK_TEXT_VIEW(view), FALSE);
