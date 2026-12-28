@@ -39,8 +39,9 @@ sound card ──PortAudio──▶ SPSC ring ──▶ Receiver thread
 ### MatchedFilterDemod (src/core/modem/matched_filter_demod.cpp)
 
 1. Two complex mixers translate the mark and space tones to baseband.
-2. Each baseband is filtered by a one-bit-long FIR (boxcar = true matched filter
-   for rectangular FSK; Hann = better adjacent-signal rejection).
+2. Each baseband is filtered by a boxcar or Hann FIR (boxcar = true matched filter
+   for rectangular FSK; Hann = better adjacent-signal rejection). Sliding complex
+   sums compute the same window in constant work per sample, including for Skimmer.
 3. Envelopes are normalized by per-tone peak followers (ATC, ~250 ms). The
    decision variable is `d = m/mpk − s/spk` in [−1, 1]. When the two levels have
    stayed apart (6 to 14 dB, over 0.6 s), each tone is read against half its level

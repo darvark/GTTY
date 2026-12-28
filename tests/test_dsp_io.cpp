@@ -8,11 +8,13 @@
 #include <cmath>
 #include <filesystem>
 #include <numeric>
+#include <random>
 #include <string>
 #include <vector>
 
 #include "core/audio/wav_file.h"
 #include "core/dsp/resampler.h"
+#include "core/dsp/sliding_window.h"
 #include "core/dsp/spectrum.h"
 #include "check.h"
 
@@ -45,6 +47,35 @@ size_t peakBin(const std::vector<float>& db) {
 }  // namespace
 
 int main() {
+  // The recursive windows must match direct convolution, including startup and reset.
+  for (size_t length : {size_t{8}, size_t{73}, size_t{264}}) {
+    for (bool hann : {false, true}) {
+      SlidingWindow filter;
+      filter.configure(length, hann);
+      std::vector<std::complex<float>> history;
+      std::mt19937 rng(42);
+      std::uniform_real_distribution<float> random(-1.f, 1.f);
+      for (size_t n = 0; n < 20000; ++n) {
+        if (n == 10000) { filter.reset(); history.clear(); }
+        std::complex<float> x(random(rng), random(rng));
+        history.push_back(x);
+        std::complex<double> expected{};
+        for (size_t k = 0; k < std::min(length, history.size()); ++k) {
+          double w = hann ? 0.5 - 0.5 * std::cos(2 * M_PI * (k + 0.5) / length) : 1.0;
+          expected += static_cast<std::complex<double>>(history[history.size() - 1 - k]) * w;
+        }
+        expected *= (hann ? 4.0 : 2.0) / length;
+        CHECK(std::abs(static_cast<std::complex<double>>(filter.process(x)) - expected) < 1e-6);
+      }
+    }
+  }
+  {
+    SlidingWindow filter;
+    filter.configure(264, true);
+    std::complex<float> result;
+    for (int i = 0; i < 1000000; ++i) result = filter.process({0.75f, -0.5f});
+    CHECK(std::abs(result - std::complex<float>{1.5f, -1.0f}) < 1e-5f);
+  }
   // ----------------------------------------------- resampler
   for (double inRate : {48000.0, 44100.0, 8000.0, 96000.0}) {
     const double outRate = 12000.0;
