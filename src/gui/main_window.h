@@ -19,6 +19,7 @@
 #include "core/log/rx_highlight.h"
 #include "core/macros.h"
 #include "core/net/cluster_client.h"
+#include "core/net/contest_clicks.h"
 #include "core/net/fllog_client.h"
 #include "core/net/xlog_client.h"
 #include "core/net/n1mm_udp.h"
@@ -150,6 +151,7 @@ class MainWindow {
   void clearQsoFields();
   void updateDupe();
   void pickWord(GtkTextView* view, double x, double y);
+  void pickContestWord(GtkTextView* view, double x, double y);
   // The whitespace-delimited word under a point of a receive pane (widget coordinates).
   bool rxTokenAt(GtkTextView* view, double x, double y, GtkTextIter* start, GtkTextIter* end, std::string* text);
   void prepareOtherShift(GtkTextView* view, double x, double y);   // on right-click: offer the other shift's reading
@@ -442,6 +444,7 @@ class MainWindow {
   std::ofstream sessionFile_;
   std::string sessionDate_;
   std::string rxTextLog_;        // all primary-decoder text, for XML-RPC text.get_rx
+  ContestClicks contestClicks_;
   std::vector<double> notches_;
   xmlrpc::Server rpc_;
   std::string rpcOpenAt_;                     // "bind:port" rpc_ is serving, so openRpc() leaves it be when unchanged
