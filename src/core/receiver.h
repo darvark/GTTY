@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "core/audio/audio_engine.h"
+#include "core/dsp/adaptive_notch.h"
 #include "core/dsp/biquad.h"
 #include "core/dsp/resampler.h"
 #include "core/dsp/spectrum.h"
@@ -82,6 +83,7 @@ class Receiver {
   // Manual notch filters (Hz, at the internal rate) applied before the decoders.
   void setNotches(const std::vector<double>& freqsHz, double bwHz = 60.0);
   std::vector<double> notches() const;
+  void setAdaptiveNotch(bool enabled);
 
   void start();  // DSP thread pulling from engine->rxRing()
   void stop();
@@ -124,6 +126,8 @@ class Receiver {
   std::vector<float> resampled_, spectrumDb_, filtered_;
   std::vector<double> notchFreqs_;
   std::vector<Biquad> notchFilters_;
+  AdaptiveNotch adaptiveNotch_;
+  bool adaptiveNotchOn_ = false;
   std::vector<std::string> pendingText_;
   std::thread thread_;
   mutable std::mutex mu_;  // serializes configuration changes against the DSP thread

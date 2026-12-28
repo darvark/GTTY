@@ -161,6 +161,12 @@ void Receiver::configure(const DemodConfig& base) {
   if (skimmerOn_) skimmer_.configure(cfg_, skimLo_, skimHi_, skimStep_);
 }
 
+void Receiver::setAdaptiveNotch(bool enabled) {
+  std::lock_guard<std::mutex> lk(mu_);
+  if (adaptiveNotchOn_ != enabled) adaptiveNotch_.reset();
+  adaptiveNotchOn_ = enabled;
+}
+
 void Receiver::start() {
   if (run_ || !engine_) return;
   run_ = true;
@@ -205,6 +211,7 @@ void Receiver::processSamples(const float* in, size_t n, double inRate) {
 // transmitted text, instead of as the vote's hold time and the held characters run out.
 // Back on receive: what the vote and the trailing filters built on the silence is dropped.
 void Receiver::muteChanged(bool muted) {
+  adaptiveNotch_.reset();
   if (muted) {
     if (mode_ == RxMode::Rtty) {
       voter_.finish();
@@ -251,6 +258,11 @@ void Receiver::processInternal(const float* inConst, size_t n) {
     filtered_.assign(inConst, inConst + n);
     for (auto& f : notchFilters_)
       for (size_t i = 0; i < n; ++i) filtered_[i] = f.process(filtered_[i]);
+    in = filtered_.data();
+  }
+  if (adaptiveNotchOn_ && mode_ == RxMode::Rtty) {
+    if (in != filtered_.data()) filtered_.assign(in, in + n);
+    for (auto& sample : filtered_) sample = adaptiveNotch_.process(sample);
     in = filtered_.data();
   }
   if (isPsk(mode_)) {

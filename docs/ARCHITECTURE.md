@@ -63,6 +63,10 @@ sound card ──PortAudio──▶ SPSC ring ──▶ Receiver thread
 7. Scope points are the two filtered channels re-modulated to their tone
    frequencies (classic mark-X / space-Y crossed-ellipse display).
 
+Optional experimental delayed normalized LMS removes predictable carriers ahead of
+RTTY decoding. It is off by default because it can remove the wanted signal. The
+filter operates on the Skimmer and waterfall too. It has not been assessed off-air.
+
 Measured in `tests/test_modem.cpp`: error-free at 10 dB SNR (3 kHz noise
 bandwidth), a few errors at 3 dB, 40 Hz offset pulled in by AFC, clean at
 48 k / 44.1 k / 8 k input rates, 75 baud / 850 Hz reverse.

@@ -74,6 +74,13 @@ The **Squelch** slider mutes decoder output while the signal quality is below th
 
 Up to four notch filters can be placed on the waterfall with a middle click; they are drawn as marks on the display and removed with another middle click or with **Clear notches** in the menu. Use them on a carrier or a neighboring signal that sits inside the receiver passband. Placing a fifth notch drops the oldest.
 
+The optional **Experimental adaptive interference filter** in *Preferences → RTTY →
+Decoder* uses a delayed LMS predictor to suppress steady carriers. It affects all RTTY
+decoders, the RTTY Skimmer and the waterfall, and is off by default. It can also
+suppress the wanted tones or worsen decoding, even when interference is present:
+compare the received text with it off and prefer a manual notch when possible. It
+has only been tested on simulated signals, not off-air recordings.
+
 ## PSK31 and PSK63
 
 Choose **PSK31** or **PSK63** under **Mode** in the control row. gtty then receives and sends BPSK31 (31.25 baud, Varicode) or BPSK63 (62.5 baud) instead of RTTY. The dial stays where it is when the mode changes.
