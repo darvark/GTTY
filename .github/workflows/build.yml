@@ -466,7 +466,7 @@ jobs:
       - name: Smoke test the bundle (CLI inside the mounted disk image)
         run: |
           # A run that stopped half way leaves the image mounted on a runner that is kept.
-          hdiutil detach /tmp/gtty-dmg 2>/dev/null || true
+          hdiutil detach -force /tmp/gtty-dmg 2>/dev/null || true
           hdiutil attach -nobrowse -readonly -mountpoint /tmp/gtty-dmg gtty-*.dmg
           ls /tmp/gtty-dmg/gtty.app/Contents/Frameworks | head -60
           cli=/tmp/gtty-dmg/gtty.app/Contents/MacOS/gtty-cli
@@ -474,7 +474,8 @@ jobs:
           "$cli" decode /tmp/cq.wav | tee /tmp/decoded.txt
           grep -q "CQ CQ DE N0CALL K" /tmp/decoded.txt
           "$cli" rigs "ft-710" | head -2
-          hdiutil detach /tmp/gtty-dmg
+          # On a Mac in use something (Spotlight, for one) may still have the volume open.
+          hdiutil detach /tmp/gtty-dmg || { sleep 3; hdiutil detach -force /tmp/gtty-dmg; }
       - uses: actions/upload-artifact@v4
         with:
           name: gtty-macos-${{ matrix.arch }}
