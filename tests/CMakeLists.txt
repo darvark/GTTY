@@ -69,6 +69,12 @@ endif()
 #   GTTY_INTEGRATION=1 ctest --test-dir build -R not1mm
 # and reports "skipped" otherwise, or when Not1MM or a display is missing.
 find_package(Python3 COMPONENTS Interpreter)
+# Everybody with a commit is in AUTHORS, which the About window shows. It runs in CI
+# and reports "skipped" elsewhere; by hand: tools/check_authors.py --always
+if(Python3_FOUND)
+  add_test(NAME authors_current COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check_authors.py)
+  set_tests_properties(authors_current PROPERTIES SKIP_RETURN_CODE 77)
+endif()
 if(Python3_FOUND AND TARGET gtty AND NOT WIN32)   # they drive the Linux desktop's programs
   add_test(NAME not1mm_integration
            COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/integration/test_not1mm.py)

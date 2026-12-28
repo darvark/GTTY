@@ -16,6 +16,9 @@ add_executable(gtty
   prefs_dialog.cpp
 )
 target_link_libraries(gtty PRIVATE gttycore PkgConfig::GTK4 PkgConfig::ADW)
+# The About window's names: gtty_authors.h, which the gtty_version target writes from AUTHORS.
+target_include_directories(gtty PRIVATE ${GTTY_GENERATED_DIR})
+add_dependencies(gtty gtty_version)
 # The callbook password goes to the system keyring where there is one to build against:
 # the Secret Service (libsecret) on Linux, the Keychain on macOS. Without, it stays in
 # the configuration file.

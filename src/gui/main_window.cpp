@@ -2,6 +2,7 @@
 // Copyright (C) 2026 gtty contributors
 // MainWindow: construction, the tick and its events, settings and profiles, the receive panes' text.
 #include "main_window_impl.h"
+#include "gtty_authors.h"
 
 namespace gtty {
 
@@ -906,11 +907,16 @@ void MainWindow::onAction(GSimpleAction* a, GVariant*, gpointer p) {
     gtk_uri_launcher_launch(l, GTK_WINDOW(self->window_), nullptr, nullptr, nullptr);
     g_object_unref(l);
   } else if (name == "about") {
-    adw_show_about_dialog(self->window_, "application-name", "gtty", "version", gtty::version(),
-                          "developer-name", "gtty contributors",
-                          "comments", "Amateur radio RTTY terminal: AFSK/FSK modem, Hamlib rig control, parallel decoders.",
-                          "website", kManualUrl,
-                          "license-type", GTK_LICENSE_GPL_3_0, nullptr);
+    // The names are those of the AUTHORS file (gtty_authors.h is written from it).
+    AdwDialog* about = adw_about_dialog_new();
+    g_object_set(about, "application-name", "gtty", "version", gtty::version(),
+                 "developer-name", "gtty contributors",
+                 "comments", "Amateur radio RTTY terminal: AFSK/FSK modem, Hamlib rig control, parallel decoders.",
+                 "website", kManualUrl,
+                 "license-type", GTK_LICENSE_GPL_3_0,
+                 "developers", kGttyDevelopers, nullptr);
+    if (kGttyThanks[0]) adw_about_dialog_add_credit_section(ADW_ABOUT_DIALOG(about), "Thanks to", kGttyThanks);
+    adw_dialog_present(about, self->window_);
   }
 }
 
