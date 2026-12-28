@@ -305,6 +305,8 @@ ADIF. Missing:
 ## 6. CI and packaging
 
 Written on 2026-12-05. What is ticked has run on GitHub's runners (#85).
+Since 2026-12-28 (#142) the two macOS jobs run on the project's own Mac, a
+self-hosted runner; a pull request from a fork still runs on GitHub's.
 
 - [x] **macOS arm64: `test_ml` and `test_olivia` failed** in the `test-macos`
       job, on `main` as well. The tests' noise came from

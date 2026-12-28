@@ -9,7 +9,7 @@ nav_order: 17
 
 | Directory | Contents |
 |---|---|
-| `src/core` | GUI-independent library: Baudot codec; the RTTY modulator, demodulators, decoder bank and voter; the PSK and Olivia/Contestia modems; both Skimmers; PortAudio engine; Hamlib wrapper, FSK keyer, serial PTT and the radio's decode port; logbook, ADIF, callsign and SCP tools; macros; cluster and callbook clients; WSJT-X UDP, the XML-RPC server and the fldigi method table, the logbook server clients, the spot feed and PSK Reporter; TX/RX orchestration |
+| `src/core` | GUI-independent library: Baudot codec; the RTTY modulator, demodulators, decoder bank and voter; the PSK and Olivia/Contestia modems; both Skimmers; PortAudio engine; Hamlib wrapper, FSK keyer, serial PTT and the radio's decode port; logbook, ADIF, callsign and SCP tools; macros; cluster and callbook clients; WSJT-X UDP, the XML-RPC server and the fldigi method table, the click feed for contest loggers, the logbook server clients, the spot feed and PSK Reporter; TX/RX orchestration |
 | `src/cli` | `gtty-cli` |
 | `src/gui` | The GTK4/libadwaita application: main window, Preferences dialog, waterfall, XY scope, settings and configurations, the keyring |
 | `tests` | ctest unit tests, one program per area (`tests/CMakeLists.txt` lists them), `tests/integration`, gtty driven by other programs' own client code, and two benches: `bench_channel` and `tinyfsk_sim` |
@@ -81,6 +81,8 @@ TSAN_OPTIONS=suppressions=$PWD/tests/tsan.supp \
 ```
 
 The two suppression files name only what other libraries do: fontconfig and GTK keep memory for the life of the process, and Hamlib's `rig_open()` races with its own threads over a debug buffer. `setarch -R` switches address-space randomisation off for the run; ThreadSanitizer cannot map its memory with the randomisation recent kernels use. `test_text_append` is left out under ThreadSanitizer: it is single-threaded and runs inside GTK, which is not instrumented. The `sanitizers` job in `.github/workflows/build.yml` runs both on every push.
+
+The two macOS jobs, `test-macos` and `macos-app`, run on the project's own Mac (a self-hosted runner labelled `macOS`, `ARM64`) for a push, a tag and a pull request from a branch of this repository; a release's disk image is built there, so a release waits for that machine to be online. A pull request from a fork runs on GitHub's macOS runner instead: its code is somebody else's, and a self-hosted runner is a machine it would stay on.
 
 In CI the `test` job runs the unit tests under `xvfb-run`, so `test_text_append` has a display, and then the integration tests that need no other program (`tlf_integration`, `cqrlog_integration`, `log_forwarding`, `online_logs`, `spot_feed`), with `rigctld` and with PulseAudio's null output as the sound device; there a skipped test fails the job. The two Not1MM tests need a Not1MM installation and run nightly in `.github/workflows/integration.yml`, which can also be started by hand (`gh workflow run integration`).
 
