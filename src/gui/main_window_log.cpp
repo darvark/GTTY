@@ -27,6 +27,15 @@ void runDetached(const std::string& script, const std::string& a1, const std::st
 
 void MainWindow::sendTokenToNot1mm(const std::string& token, bool advanceField, bool spaceBefore) const {
   if (!settings_.not1mmXdotool || token.empty()) return;
+  int doubleClickMs = 0;
+  if (GtkSettings* settings = gtk_settings_get_default()) {
+    g_object_get(settings, "gtk-double-click-time", &doubleClickMs, nullptr);
+  }
+  const auto debounce = std::chrono::milliseconds(std::max(600, doubleClickMs));
+  const auto now = std::chrono::steady_clock::now();
+  if (token == lastNot1mmToken_ && now - lastNot1mmSent_ < debounce) return;
+  lastNot1mmToken_ = token;
+  lastNot1mmSent_ = now;
   // $1 the text, $2 a space before it (into the exchange field), $3 a space after it
   runDetached(std::string(kFindNot1mm) +
                   "xdotool windowactivate --sync \"$WIN\"; "
