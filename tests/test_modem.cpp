@@ -56,6 +56,60 @@ int main() {
     std::printf("3 dB SNR: '%s' (%d errors)\n", trim(got3).c_str(), errors(msg, got3));
     CHECK(errors(msg, got3) <= 6);
   }
+  // Optional spectral acquisition pulls in a signal beyond the phase AFC's capture range.
+  {
+    RttyParams tx = p; tx.markFreq += 150;
+    auto x = modulate("RYRYRYRYRYRYRYRY " + msg + " " + msg, tx, 12000);
+    EventQueue q;
+    Receiver rx(nullptr, &q);
+    DemodConfig c; c.params = p; c.afcRangeHz = 200; c.spectralAfc = true; c.afcGain = 0;
+    rx.configure(c);
+    for (size_t pos = 0; pos < x.size(); pos += 4096)
+      rx.processSamples(x.data() + pos, std::min<size_t>(4096, x.size() - pos), 12000);
+    CHECK(std::fabs(rx.bank().slot(0).demod->status().afcOffsetHz - 150) < 15);
+    rx.finish();
+    Event event;
+    std::string decoded;
+    while (q.pop(event))
+      if (auto* text = std::get_if<RxTextEvent>(&event))
+        if (text->slot == 0) decoded += text->text;
+    CHECK(decoded.find(msg) != std::string::npos);
+  }
+  {
+    std::vector<float> noise(12000 * 10, 0.f);
+    addNoise(noise, 0, 12000, 71);
+    EventQueue q;
+    Receiver rx(nullptr, &q);
+    DemodConfig c; c.params = p; c.afcRangeHz = 200; c.spectralAfc = true; c.afcGain = 0;
+    rx.configure(c);
+    for (size_t pos = 0; pos < noise.size(); pos += 2048)
+      rx.processSamples(noise.data() + pos, std::min<size_t>(2048, noise.size() - pos), 12000);
+    CHECK(std::fabs(rx.bank().slot(0).demod->status().afcOffsetHz) < 1e-9);
+  }
+  // An off-frequency carrier can be rejected by the optional adaptive filter.
+  {
+    auto signal = modulate(msg + " " + msg, p, 12000);
+    for (size_t i = 0; i < signal.size(); ++i)
+      signal[i] = 0.4f * signal[i] + std::sin(2 * M_PI * (p.spaceFreq() + 40) * i / 12000);
+    auto receive = [&](bool enabled) {
+      EventQueue q;
+      Receiver rx(nullptr, &q);
+      DemodConfig c; c.params = p; c.afc = false;
+      rx.configure(c);
+      rx.setAdaptiveNotch(enabled);
+      for (size_t pos = 0; pos < signal.size(); pos += 2048)
+        rx.processSamples(signal.data() + pos, std::min<size_t>(2048, signal.size() - pos), 12000);
+      rx.finish();
+      Event e; std::string got;
+      while (q.pop(e)) if (auto* t = std::get_if<RxTextEvent>(&e)) if (t->slot == 0) got += t->text;
+      return got;
+    };
+    const std::string expected = msg + " " + msg;
+    CHECK(errors(expected, receive(false)) > 20);
+    const std::string filtered = trim(receive(true));
+    if (filtered != expected) std::printf("adaptive filter: '%s'\n", filtered.c_str());
+    CHECK_EQ(filtered, expected);
+  }
   // Receiver bank end to end with events.
   {
     EventQueue q;

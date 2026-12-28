@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "core/net/fldigi_rpc.h"
+#include "core/net/contest_clicks.h"
 #include "check.h"
 
 using namespace gtty;
@@ -21,6 +22,7 @@ struct FakeHost : FldigiHost {
   std::string rigModeName = "RTTY", rx = "CQ CQ DE W1AW K", txText;
   std::string fields[7];
   int serialNo = 1, macro = -1, logCleared = 0, aborted = 0;
+  ContestClicks clicks;
 
   ModemMode mode() const override { return mode_; }
   bool setMode(ModemMode m) override { mode_ = m; return true; }
@@ -53,6 +55,9 @@ struct FakeHost : FldigiHost {
   void clearRx() override { rx.clear(); }
   void addTx(const std::string& text) override { txText += text; }
   void clearTx() override { txText.clear(); }
+  bool hasUnsentTx() const override { return !txText.empty(); }
+  void transmitContestText(const std::string& text) override { txText = text; tx = true; }
+  std::string contestClicks(const std::string& cursor) const override { return clicks.read(cursor); }
   std::string field(Field f) const override { return fields[static_cast<int>(f)]; }
   void setField(Field f, const std::string& v) override { fields[static_cast<int>(f)] = v; }
   int serial() const override { return serialNo; }
@@ -75,6 +80,51 @@ int main() {
   auto I = [&](const std::string& m, const std::vector<V>& p = {}) { return rpc.call(m, p).asInt(); };
   auto D = [&](const std::string& m, const std::vector<V>& p = {}) { return rpc.call(m, p).asDouble(); };
   auto B = [&](const std::string& m, const std::vector<V>& p = {}) { return rpc.call(m, p).asBool(); };
+
+  CHECK(throws(rpc, "gtty.transmit_text"));
+  CHECK(throws(rpc, "gtty.transmit_text", {V::string("")}));
+  CHECK(throws(rpc, "gtty.transmit_text", {V::integer(123)}));
+  CHECK(throws(rpc, "gtty.transmit_text", {V::string(std::string("A\0B", 3))}));
+  h.mode_ = ModemMode::Psk31;
+  CHECK(throws(rpc, "gtty.transmit_text", {V::string("CQ")}));
+  h.mode_ = ModemMode::Rtty;
+  h.tx = true;
+  CHECK(throws(rpc, "gtty.transmit_text", {V::string("CQ")}));
+  h.tx = false;
+  h.txText = "existing";
+  CHECK(throws(rpc, "gtty.transmit_text", {V::string("CQ")}));
+  CHECK_EQ(h.txText, std::string("existing"));
+  h.txText.clear();
+  rpc.call("gtty.transmit_text", {V::string("CQ ^r <TX>")});
+  CHECK_EQ(h.txText, std::string("CQ ^r <TX>"));
+  CHECK(h.tx);
+  h.tx = false;
+  h.txText.clear();
+
+  // Double-click event stream: independent readers, repetition, restart and overflow.
+  {
+    CHECK_EQ(classifyContestClick("", "SP6ABC"), std::string("call"));
+    CHECK_EQ(classifyContestClick("SP6ABC 599 ", "001"), std::string("exchange"));
+    CHECK_EQ(classifyContestClick("SP6ABC 5NN 001 ", "AB12"), std::string("exchange"));
+    CHECK_EQ(classifyContestClick("SP6ABC ", "599"), std::string(""));
+    CHECK_EQ(classifyContestClick("SP6ABC 599 001 TU ", "SP9ABC"), std::string("call"));
+    CHECK_EQ(contestClickAt("SP6ABC ", "599123", 1).kind, std::string(""));
+    CHECK_EQ(contestClickAt("SP6ABC ", "599123", 4).kind, std::string("exchange"));
+    CHECK_EQ(contestClickAt("SP6ABC ", "599123", 4).word, std::string("123"));
+    CHECK_EQ(contestClickAt("SP6ABC ", "5NNAB12", 4).word, std::string("AB12"));
+    const std::string initial = S("gtty.get_contest_clicks", {V::string("")});
+    const auto first = initial.find('|'), second = initial.find('|', first + 1);
+    const std::string cursor = initial.substr(first + 1, second - first - 1) + ":0";
+    h.clicks.append("call", "SP6ABC");
+    h.clicks.append("call", "SP6ABC");
+    h.clicks.append("exchange", "001");
+    const std::string events = S("gtty.get_contest_clicks", {V::string(cursor)});
+    CHECK(events.find("|3|ok\n1|call|SP6ABC\n2|call|SP6ABC\n3|exchange|001") != std::string::npos);
+    CHECK_EQ(S("gtty.get_contest_clicks", {V::string(cursor)}), events);
+    CHECK(S("gtty.get_contest_clicks", {V::string("old:0")}).find("|reset") != std::string::npos);
+    for (int i = 0; i < 256; ++i) h.clicks.append("exchange", "1");
+    CHECK(S("gtty.get_contest_clicks", {V::string(cursor)}).find("|overflow") != std::string::npos);
+  }
 
   // ----------------------------------------------- the method list
   // Every method named is answered (an argument of the wrong type would be another error

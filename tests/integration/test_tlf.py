@@ -149,6 +149,20 @@ class TlfCase(unittest.TestCase):
 class Messages(TlfCase):
     """F-keys and Escape."""
 
+    def test_contest_text_transmits_and_returns_to_receive(self):
+        rpc = station.rpc()
+        rpc.gtty.transmit_text("CQ TEST N0CALL")
+        self.assertTrue(self.wait_sent("CQ TEST N0CALL"), "contest text was not sent")
+        self.assertTrue(wait_for(lambda: station.trx() == "RX", 15), "gtty did not return to receive")
+
+    def test_contest_text_rejects_pending_tx_text(self):
+        rpc = station.rpc()
+        rpc.text.add_tx("EXISTING")
+        with self.assertRaises(xmlrpc.client.Fault):
+            rpc.gtty.transmit_text("NEW")
+        self.assertEqual(station.trx(), "RX")
+        rpc.text.clear_tx()
+
     def test_message_is_sent_and_gtty_returns_to_receive(self):
         # TLF queues the text first and keys afterwards.
         self.tlf.send_text("CQ TEST N0CALL N0CALL CQ")

@@ -38,6 +38,7 @@ add_library(gttycore STATIC
   log/scoring.cpp
   net/wsjtx_udp.cpp
   net/xmlrpc_server.cpp
+  net/contest_clicks.cpp
   net/fldigi_rpc.cpp
   net/cluster_client.cpp
   net/fllog_client.cpp

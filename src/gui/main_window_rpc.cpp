@@ -145,6 +145,15 @@ class MainWindow::RpcHost : public FldigiHost {
   void clearRx() override { w_.clearRx(); w_.rxTextLog_.clear(); }
   void addTx(const std::string& text) override { w_.insertLoggerTxText(text); }
   void clearTx() override { w_.clearUnsentTx(); }
+  bool hasUnsentTx() const override { return !w_.unsentTxText().empty(); }
+  void transmitContestText(const std::string& text) override {
+    w_.startTx();
+    if (!w_.tx_.transmitting()) throw std::runtime_error("Could not start transmitter");
+    w_.insertTxText(text);
+    w_.sendPendingTxText(true);
+    w_.rxWhenTxEmpty_ = true;
+  }
+  std::string contestClicks(const std::string& cursor) const override { return w_.contestClicks_.read(cursor); }
 
   std::string field(Field f) const override {
     if (f == Field::Locator) return w_.ctx_.grid;

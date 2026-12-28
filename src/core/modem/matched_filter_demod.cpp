@@ -20,29 +20,12 @@ void MatchedFilterDemod::configure(const DemodConfig& c) {
   peakDecay_ = static_cast<float>(std::exp(-1.0 / (std::max(0.02, cfg_.atcTauSec) * cfg_.sampleRate)));
   baudot_.setVariant(cfg_.params.variant);
   baudot_.setUnshiftOnSpace(cfg_.params.unshiftOnSpace);
-  designFilter();
+  const size_t length = std::max<size_t>(8, static_cast<size_t>(std::lround(cfg_.filterLengthBits * spb_)));
+  mark_.filter.configure(length, cfg_.matchedWindow == 1);
+  space_.filter.configure(length, cfg_.matchedWindow == 1);
   mark_.setFreq(cfg_.params.markFreq + afcOffset_, cfg_.sampleRate);
   space_.setFreq(cfg_.params.spaceFreq() + afcOffset_, cfg_.sampleRate);
-  mark_.delay.assign(taps_.size(), cf{});
-  space_.delay.assign(taps_.size(), cf{});
-  mark_.pos = space_.pos = 0;
   scopeDecim_ = std::max(1, static_cast<int>(cfg_.sampleRate / 3000.0));
-}
-
-void MatchedFilterDemod::designFilter() {
-  size_t L = std::max<size_t>(8, static_cast<size_t>(std::lround(cfg_.filterLengthBits * spb_)));
-  taps_.resize(L);
-  double sum = 0;
-  for (size_t i = 0; i < L; ++i) {
-    double w = 1.0;
-    if (cfg_.matchedWindow == 1) {
-      // Hann (raised cosine) window over the bit period.
-      w = 0.5 - 0.5 * std::cos(2.0 * M_PI * (i + 0.5) / L);
-    }
-    taps_[i] = static_cast<float>(w);
-    sum += w;
-  }
-  for (auto& t : taps_) t = static_cast<float>(t / sum * 2.0);  // *2: recover tone amplitude from one sideband
 }
 
 void MatchedFilterDemod::reset() {
@@ -52,15 +35,19 @@ void MatchedFilterDemod::reset() {
   mark_.peak = space_.peak = 1e-3f;
   quality_ = 0;
   baudot_.reset();
-  std::fill(mark_.delay.begin(), mark_.delay.end(), cf{});
-  std::fill(space_.delay.begin(), space_.delay.end(), cf{});
+  mark_.filter.reset();
+  space_.filter.reset();
 }
 
 void MatchedFilterDemod::resetAfc() {
-  afcOffset_ = 0;
   afcSum_ = 0; afcN_ = 0;
-  mark_.setFreq(cfg_.params.markFreq, cfg_.sampleRate);
-  space_.setFreq(cfg_.params.spaceFreq(), cfg_.sampleRate);
+  setAfcOffset(0);
+}
+
+void MatchedFilterDemod::setAfcOffset(double offset) {
+  afcOffset_ = std::clamp(offset, -cfg_.afcRangeHz, cfg_.afcRangeHz);
+  mark_.setFreq(cfg_.params.markFreq + afcOffset_, cfg_.sampleRate);
+  space_.setFreq(cfg_.params.spaceFreq() + afcOffset_, cfg_.sampleRate);
 }
 
 DemodStatus MatchedFilterDemod::status() const {
@@ -86,16 +73,7 @@ inline MatchedFilterDemod::cf MatchedFilterDemod::runChannel(Channel& ch, float 
   cf lo(static_cast<float>(std::cos(ch.phase)), static_cast<float>(-std::sin(ch.phase)));
   ch.phase += ch.inc;
   if (ch.phase > 2 * M_PI) ch.phase -= 2 * M_PI;
-  ch.delay[ch.pos] = x * lo;
-  // FIR (matched filter), circular buffer.
-  const size_t L = taps_.size();
-  cf acc{};
-  size_t idx = ch.pos;
-  for (size_t k = 0; k < L; ++k) {
-    acc += taps_[k] * ch.delay[idx];
-    idx = (idx == 0) ? L - 1 : idx - 1;
-  }
-  ch.pos = (ch.pos + 1 == L) ? 0 : ch.pos + 1;
+  cf acc = ch.filter.process(x * lo);
   ch.env = std::abs(acc);
   ch.peak = std::max(ch.env, ch.peak * peakDecay_);
   ch.peak = std::max(ch.peak, 1e-4f);

@@ -291,6 +291,8 @@ bool Settings::loadFrom(const std::string& path) {
   rtty.unshiftOnSpace = boolean(kf, "rtty", "uos", rtty.unshiftOnSpace);
   afc = boolean(kf, "rtty", "afc", afc);
   atc = boolean(kf, "rtty", "atc", atc);
+  spectralAfc = boolean(kf, "rtty", "spectral_afc", spectralAfc);
+  adaptiveNotch = boolean(kf, "rtty", "adaptive_notch", adaptiveNotch);
   afcRangeHz = dbl(kf, "rtty", "afc_range", afcRangeHz);
   squelch = static_cast<float>(dbl(kf, "rtty", "squelch", squelch));
   netTx = boolean(kf, "rtty", "net_tx", netTx);
@@ -500,6 +502,8 @@ bool Settings::saveTo(const std::string& path) const {
   g_key_file_set_boolean(kf, "rtty", "uos", rtty.unshiftOnSpace);
   g_key_file_set_boolean(kf, "rtty", "afc", afc);
   g_key_file_set_boolean(kf, "rtty", "atc", atc);
+  g_key_file_set_boolean(kf, "rtty", "spectral_afc", spectralAfc);
+  g_key_file_set_boolean(kf, "rtty", "adaptive_notch", adaptiveNotch);
   g_key_file_set_double(kf, "rtty", "afc_range", afcRangeHz);
   g_key_file_set_double(kf, "rtty", "squelch", squelch);
   g_key_file_set_boolean(kf, "rtty", "net_tx", netTx);
