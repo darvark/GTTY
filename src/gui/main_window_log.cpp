@@ -103,9 +103,11 @@ bool MainWindow::rxTokenAt(GtkTextView* view, double x, double y, GtkTextIter* s
   // one when the pointer is on the right half of a character.
   if (!gtk_text_view_get_iter_at_position(view, &it, nullptr, bx, by)) return false;
   // Past the end of a line the nearest character is returned: only take one the pointer is on.
+  // The cells are whole pixels and the glyphs are not, so a column of pixels between two
+  // characters can belong to neither cell: one pixel either side still counts.
   GdkRectangle cell;
   gtk_text_view_get_iter_location(view, &it, &cell);
-  if (bx < cell.x || bx >= cell.x + cell.width || by < cell.y || by >= cell.y + cell.height) return false;
+  if (bx < cell.x - 1 || bx > cell.x + cell.width || by < cell.y || by >= cell.y + cell.height) return false;
   if (g_unichar_isspace(gtk_text_iter_get_char(&it))) return false;
   GtkTextIter a = it, b = it;
   while (!gtk_text_iter_is_start(&a)) {
