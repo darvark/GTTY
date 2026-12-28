@@ -43,7 +43,10 @@ you would like added. [TODO](docs/TODO.md) lists what is already planned.
 4. Add or update tests for what you changed, and run `ctest --test-dir build` before
    you push. CI builds on Linux, macOS and Windows and runs the tests under
    AddressSanitizer and ThreadSanitizer; a pull request should be green there.
-5. Update the pages in `docs/` when behaviour a user can see changes. Edit `docs/`, not
+5. Add your name to `AUTHORS` with your first pull request, as you want it shown in the
+   About window (a callsign or GitHub name beside it is welcome). The `authors_current`
+   test fails in CI until it is there.
+6. Update the pages in `docs/` when behaviour a user can see changes. Edit `docs/`, not
    the wiki: the wiki is generated from it.
 
 ### Things particular to this project

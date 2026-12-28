@@ -150,6 +150,12 @@ To release, tag the commit `vMAJOR.MINOR.PATCH` and push the tag; nothing else n
 
 A source tarball made by `git archive` or downloaded from GitHub carries its version in `.git_archival.txt`. Where neither git nor that file is available, set `GTTY_VERSION_OVERRIDE` (a `-D` option to CMake or an environment variable) to the version to report.
 
+## Contributors in the About window
+
+The Credits page of the About window lists the people in the `AUTHORS` file at the top of the sources: `[Developers]` for everybody with a commit, `[Thanks]` for ideas, reports and testing. Each line is shown as it is written, so a callsign or a GitHub name can stand beside the name. `cmake/GttyAuthors.cmake` writes the lists into `gtty_authors.h` on every build; the file is in the sources and not read from git, so a build from a source archive shows the same names.
+
+`tools/check_authors.py --always` fails when a name with a commit (or named in a `Co-authored-by` line) is missing. CI runs it as the ctest test `authors_current`; elsewhere that test reports "skipped", since a distribution's packaging repository has commits of its own. Somebody who has committed under two names gets a line under `[Aliases]`. Programs named as co-authors are left out: the list is of people.
+
 ## Tuning the decoders on your own recordings
 
 `tools/bench_rtty.py` decodes recordings with known content and reports the character error rate per engine.
