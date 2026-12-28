@@ -197,9 +197,29 @@ void MainWindow::applyOtherShift() {
   shiftFixFrom_ = shiftFixTo_;
 }
 
-void MainWindow::onRxClicked(GtkGestureClick* g, int, double x, double y, gpointer p) {
+void MainWindow::pickContestWord(GtkTextView* view, double x, double y) {
+  GtkTextIter start, end;
+  std::string token;
+  if (!rxTokenAt(view, x, y, &start, &end, &token)) return;
+  int bx, by;
+  gtk_text_view_window_to_buffer_coords(view, GTK_TEXT_WINDOW_WIDGET,
+                                        static_cast<int>(x), static_cast<int>(y), &bx, &by);
+  GtkTextIter clicked;
+  if (!gtk_text_view_get_iter_at_position(view, &clicked, nullptr, bx, by)) return;
+  GtkTextIter line = start;
+  gtk_text_iter_set_line_offset(&line, 0);
+  gchar* before = gtk_text_buffer_get_text(gtk_text_view_get_buffer(view), &line, &start, FALSE);
+  const ContestClick click = contestClickAt(before ? before : "", token,
+      static_cast<size_t>(gtk_text_iter_get_offset(&clicked) - gtk_text_iter_get_offset(&start)));
+  g_free(before);
+  if (!click.kind.empty()) contestClicks_.append(click.kind, click.word);
+}
+
+void MainWindow::onRxClicked(GtkGestureClick* g, int n, double x, double y, gpointer p) {
   GtkWidget* w = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(g));
-  static_cast<MainWindow*>(p)->pickWord(GTK_TEXT_VIEW(w), x, y);
+  auto* self = static_cast<MainWindow*>(p);
+  if (n > 0 && n % 2 == 0) self->pickContestWord(GTK_TEXT_VIEW(w), x, y);
+  self->pickWord(GTK_TEXT_VIEW(w), x, y);
 }
 
 void MainWindow::onCallChanged(GtkEditable*, gpointer p) {
