@@ -77,9 +77,13 @@ void MlDemod::reset() {
 }
 
 void MlDemod::resetAfc() {
-  afcOffset_ = 0;
-  mark_.setFreq(cfg_.params.markFreq, cfg_.sampleRate);
-  space_.setFreq(cfg_.params.spaceFreq(), cfg_.sampleRate);
+  setAfcOffset(0);
+}
+
+void MlDemod::setAfcOffset(double offset) {
+  afcOffset_ = std::clamp(offset, -cfg_.afcRangeHz, cfg_.afcRangeHz);
+  mark_.setFreq(cfg_.params.markFreq + afcOffset_, cfg_.sampleRate);
+  space_.setFreq(cfg_.params.spaceFreq() + afcOffset_, cfg_.sampleRate);
 }
 
 DemodStatus MlDemod::status() const {

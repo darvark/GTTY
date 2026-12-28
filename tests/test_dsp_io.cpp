@@ -13,6 +13,7 @@
 
 #include "core/audio/wav_file.h"
 #include "core/dsp/resampler.h"
+#include "core/dsp/rtty_acquisition.h"
 #include "core/dsp/spectrum.h"
 #include "check.h"
 
@@ -45,6 +46,28 @@ size_t peakBin(const std::vector<float>& db) {
 }  // namespace
 
 int main() {
+  {
+    const double binHz = 2.0;
+    RttyParams p;
+    p.markFreq = 1000;
+    p.shift = 170;
+    std::vector<float> db(1501, -80.f);
+    double offset = 0;
+    CHECK(!findRttyOffset(db, binHz, p, 200, offset));
+    db[550] = -30; db[635] = -30;
+    CHECK(findRttyOffset(db, binHz, p, 200, offset));
+    CHECK(std::fabs(offset - 100) < 3);
+    db[450] = -30; db[535] = -30;
+    CHECK(!findRttyOffset(db, binHz, p, 200, offset));
+    std::fill(db.begin(), db.end(), -80.f);
+    db[550] = -30;
+    CHECK(!findRttyOffset(db, binHz, p, 200, offset));
+    p.reverse = true;
+    std::fill(db.begin(), db.end(), -80.f);
+    db[550] = -30; db[465] = -30;
+    CHECK(findRttyOffset(db, binHz, p, 200, offset));
+    CHECK(std::fabs(offset - 100) < 3);
+  }
   // ----------------------------------------------- resampler
   for (double inRate : {48000.0, 44100.0, 8000.0, 96000.0}) {
     const double outRate = 12000.0;
