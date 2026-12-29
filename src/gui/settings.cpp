@@ -329,6 +329,7 @@ bool Settings::loadFrom(const std::string& path) {
   radioDecoderBaud = integer(kf, "decoders", "radio_baud", radioDecoderBaud);
 
   tx.method = static_cast<TxConfig::Method>(integer(kf, "tx", "method", static_cast<int>(tx.method)));
+  lockTones = boolean(kf, "rtty", "lock_tones", false);
   tx.fskDevice = str(kf, "tx", "fsk_device", tx.fskDevice);
   tx.fskInvert = boolean(kf, "tx", "fsk_invert", tx.fskInvert);
   tx.tinyfskPtt = boolean(kf, "tx", "tinyfsk_ptt", tx.tinyfskPtt);
@@ -507,6 +508,7 @@ bool Settings::saveTo(const std::string& path) const {
   g_key_file_set_double(kf, "rtty", "afc_range", afcRangeHz);
   g_key_file_set_double(kf, "rtty", "squelch", squelch);
   g_key_file_set_boolean(kf, "rtty", "net_tx", netTx);
+  g_key_file_set_boolean(kf, "rtty", "lock_tones", lockTones);
   g_key_file_set_boolean(kf, "rtty", "follow_sideband", followRigSideband);
   g_key_file_set_string(kf, "modem", "mode", modemModeName(rxMode));
   g_key_file_set_double(kf, "psk", "carrier", pskCarrierHz);

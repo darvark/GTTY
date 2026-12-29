@@ -3,12 +3,16 @@
 #pragma once
 #include <adwaita.h>
 
+#include <condition_variable>
 #include <functional>
 #include <iterator>
 #include <map>
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <chrono>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "core/audio/audio_engine.h"
@@ -129,9 +133,15 @@ class MainWindow {
   bool sidebandSwap() const;
   // The tones in use: the configured ones, exchanged while sidebandSwap().
   RttyParams activeRtty() const;
+  // RTTY keyed with fixed rig tones (FSK, TinyFSK, CAT text) while a rig is open:
+  // waterfall and Skimmer clicks QSY the rig instead of moving the audio tone window.
+  bool fixedToneRtty() const;
   bool sidebandSwapped_ = false;   // what the decoders and the transmitter were last given
   void updateWaterfallDirection();
   void setDial(double hz);          // QSY the rig, or the manual dial when no rig
+  void queueQsy(double hz);         // non-blocking rig_set_freq on qsyThread_
+  void queueRigMode(const std::string& mode);  // non-blocking rig_set_mode on qsyThread_
+  void qsyLoop();
   void updateBandHighlight();
   static void setTooltipIfChanged(GtkWidget* w, const char* text);
   static void onBandClicked(GtkButton* b, gpointer self);
@@ -435,7 +445,15 @@ class MainWindow {
   GtkWidget* atcCheck_ = nullptr;
   GtkWidget* revCheck_ = nullptr;
   GtkWidget* netCheck_ = nullptr;
+  GtkWidget* lockCheck_ = nullptr;
   GtkWidget* autoRxCheck_ = nullptr;
+  std::mutex qsyMu_;
+  std::condition_variable qsyCv_;
+  std::optional<double> pendingQsyHz_;
+  std::optional<std::string> pendingQsyMode_;
+  bool qsyQuit_ = false;
+  std::thread qsyThread_;
+  QsyHold qsyHold_;
   GtkWidget* autoCqCheck_ = nullptr;
   bool prevTxOn_ = false;
   int64_t txEndedAt_ = 0;

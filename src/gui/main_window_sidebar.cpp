@@ -177,6 +177,12 @@ void MainWindow::labelSkimmed(const std::string& text, double markHz) {
 void MainWindow::tuneToSkimmed(double markHz, const std::string& call) {
   if (audioMode()) {
     setPskCarrier(markHz, true);   // the carrier, in PSK
+  } else if (fixedToneRtty()) {
+    if (tx_.transmitting()) { toast("Not while transmitting"); return; }
+    if (!rigState_.connected || rigState_.freqHz <= 0) { toast("Waiting for rig frequency"); return; }
+    double delta = markHz - activeRtty().markFreq;
+    if (std::fabs(delta) >= 1.0) setDial(std::round(rigState_.freqHz + (lsbLike() ? -delta : delta)));
+    rx_.resetAfc();
   } else {
     settings_.rtty = settings_.rtty.withMarkInUse(std::round(markHz), sidebandSwap());
     applyRttyParams(true);
@@ -328,15 +334,23 @@ void MainWindow::onSkimActivated(GtkListBox*, GtkListBoxRow* row, gpointer p) {
   SkimEntry s = self->skim_[idx];
   if (self->settings_.skimmerCqOnly && !s.runner.empty()) s.call = s.runner;   // the call the row shows
   const double markHz = self->radioFrequencyAudioMark(s.rfHz);
-  if (markHz >= self->settings_.waterfallLoHz && markHz <= self->settings_.waterfallHiHz) {
+  if (!self->fixedToneRtty() && markHz >= self->settings_.waterfallLoHz && markHz <= self->settings_.waterfallHiHz) {
     self->tuneToSkimmed(markHz, s.call);
     return;
   }
-  // Heard before a QSY and out of the audio now: put the dial where it lands on the tones in use.
+  // Heard before a QSY and out of the audio now (or fixed-tone FSK): put the dial where it lands on the tones in use.
   if (self->tx_.transmitting()) { self->toast("Not while transmitting"); return; }
   const double tone = self->audioMode() ? self->settings_.pskCarrierHz : self->activeRtty().markFreq;
   self->setDial(dialForMarkRadioFrequency(s.rfHz, self->rigState_.connected ? self->rigState_.mode : "", self->lsbLike(), tone));
-  self->tuneToSkimmed(tone, s.call);
+  if (self->fixedToneRtty()) {
+    self->rx_.resetAfc();
+    if (!s.call.empty()) {
+      gtk_editable_set_text(GTK_EDITABLE(self->callEntry_), s.call.c_str());
+      self->setAutoCq(false);
+    }
+  } else {
+    self->tuneToSkimmed(tone, s.call);
+  }
 }
 
 void MainWindow::openCluster() {

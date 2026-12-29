@@ -46,6 +46,12 @@ Mouse actions on the waterfall:
 
 Right-click tuning is the contester's way: the signal lands on the nominal tones, so the rig's narrow filter and the decoders agree, and **Net** has nothing to correct.
 
+### Lock
+
+Ticking **Lock** in the control row keeps the configured RTTY mark and space tones fixed instead of moving them on the waterfall. With a rig connected, left-clicks, scroll-wheel nudges and Skimmer clicks QSY the rig to bring the signal onto those tones (the same as right-click tuning), dragging on the waterfall is ignored, and QSY is refused while transmitting. Without a rig connected, those gestures fall back to moving the audio tones as usual.
+
+**Lock** keeps whatever tones and shift are currently configured (for example 1275/1445 low tones or 850 Hz shift) and is off by default (`lock_tones` under `[rtty]` in the configuration file). It is hidden in PSK, Olivia and Contestia.
+
 The direction of the waterfall follows the rig's sideband by default, so in RTTY-L the display reads like the rig's own scope with higher audio frequencies on the left. *Preferences → Station → Waterfall direction* can fix it to low-on-the-left or low-on-the-right. The displayed range (300–3000 Hz by default) is set on the same page; the Skimmer searches the same range.
 
 The waterfall sets its own brightness from the band noise inside the rig's passband, so a narrow receiver filter does not wash it out. While transmitting, whether gtty keys the rig or the rig reports it is keyed by something else, the waterfall keeps scrolling but holds that level, so the muted receiver is not learned as the band and the display is right as soon as you are back on receive.

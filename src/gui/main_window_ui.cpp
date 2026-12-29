@@ -87,6 +87,7 @@ void MainWindow::buildUi(AdwApplication* app) {
 
   wf_.onClickTune = [this](double hz) {
     if (audioMode()) { setPskCarrier(hz, true); return; }
+    if (fixedToneRtty()) return;
     double half = settings_.rtty.shift / 2.0;
     double mark = settings_.rtty.reverse ? hz + half : hz - half;
     double lo = 100 + half, hi = Receiver::kInternalRate / 2 - 100 - half;
@@ -101,6 +102,7 @@ void MainWindow::buildUi(AdwApplication* app) {
   wf_.onClick = [this](double hz) {
     if (isPsk(settings_.rxMode)) setPskCarrier(wf_.signalCenterNear(hz, pskBaud(settings_.rxMode)), true);
     else if (isOlivia(settings_.rxMode)) setPskCarrier(wf_.bandCenterNear(hz, modemWidthHz(settings_.rxMode)), true);
+    else if (fixedToneRtty()) wf_.onRightClickTune(hz);
     else wf_.onClickTune(hz);
   };
   wf_.onMiddleClick = [this](double hz) { toggleNotch(hz); };
@@ -109,14 +111,22 @@ void MainWindow::buildUi(AdwApplication* app) {
   wf_.onLabelClick = [this](double markHz, const std::string& call) { tuneToSkimmed(markHz, call); };
   wf_.onNudge = [this](double deltaHz) {
     if (audioMode()) { setPskCarrier(settings_.pskCarrierHz + deltaHz / 5.0, true); return; }   // 2 Hz steps
+    if (fixedToneRtty()) {
+      if (tx_.transmitting()) { toast("Not while transmitting"); return; }
+      if (!rigState_.connected || rigState_.freqHz <= 0) { toast("Waiting for rig frequency"); return; }
+      queueQsy(std::round(rigState_.freqHz + (lsbLike() ? -deltaHz : deltaHz)));
+      rx_.resetAfc();
+      return;
+    }
     settings_.rtty.markFreq = std::round(settings_.rtty.markFreq + deltaHz);
     applyRttyParams(true);
   };
   wf_.onRightClickTune = [this](double hz) {
     if (!rig_.isOpen()) { toast("Rig not connected"); return; }
+    if (tx_.transmitting()) { toast("Not while transmitting"); return; }
+    if (!rigState_.connected || rigState_.freqHz <= 0) { toast("Waiting for rig frequency"); return; }
     double delta = hz - (audioMode() ? settings_.pskCarrierHz : settings_.rtty.centerFreq());
-    double f = rigState_.freqHz + (lsbLike() ? -delta : delta);
-    rig_.setFreq(std::round(f));
+    queueQsy(std::round(rigState_.freqHz + (lsbLike() ? -delta : delta)));
     rx_.resetAfc();
   };
 }
@@ -491,13 +501,12 @@ void MainWindow::onBandClicked(GtkButton* b, gpointer p) {
 
 void MainWindow::setDial(double hz) {
   if (rig_.isOpen()) {
-    if (!rig_.setFreq(hz)) { toast("Rig QSY failed: " + rig_.state().error); return; }
-    rigState_.freqHz = hz;
+    queueQsy(hz);
   } else {
     settings_.manualDialHz = hz;
+    updateFreqDisplay(rigState_);
   }
   rx_.resetAfc();
-  updateFreqDisplay(rigState_);
   updateDupe();
 }
 
@@ -692,6 +701,7 @@ GtkWidget* MainWindow::buildControlRow() {
                            "Unticked (default): space above mark, 2125 / 2295, as heard on the lower sideband; "
                            "with the rig in USB the two are swapped automatically (Preferences → RTTY)");
   netCheck_ = check("Net", "Transmit on the AFC-tracked receive tones");
+  lockCheck_ = check("Lock", "Keep RTTY tones fixed: left-click, scroll wheel and Skimmer clicks QSY the rig instead of moving the audio tone window");
   autoRxCheck_ = check("Auto RX", "Return to receive automatically after the TX buffer empties (delay in Preferences)");
   autoCqCheck_ = gtk_check_button_new_with_label("Auto CQ");
   gtk_widget_set_tooltip_text(autoCqCheck_, "Repeat the CQ macro with a pause between calls; stops when a callsign is entered or TX is aborted");

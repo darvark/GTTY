@@ -48,6 +48,7 @@ int main() {
   CHECK_EQ(s.rtty.baud, 50.0);
   CHECK(!s.spectralAfc);
   CHECK(!s.adaptiveNotch);
+  CHECK(!s.lockTones);
   CHECK_EQ(s.myCall, std::string("N0CALL"));
   CHECK(g_file_test(Profiles::path("Default").c_str(), G_FILE_TEST_IS_REGULAR));
   CHECK_EQ(Profiles::current(), std::string("Default"));
@@ -65,6 +66,7 @@ int main() {
   c.rtty.baud = 75;
   c.spectralAfc = true;
   c.adaptiveNotch = true;
+  c.lockTones = true;
   CHECK(c.modemOnly);                                  // modem-only view is the default
   CHECK_EQ(c.bands[4].lastHz, 0.0);                    // 20m, not visited yet
   // PSK31: RTTY until chosen, with its own band frequencies and rig mode on TX.
@@ -107,6 +109,7 @@ int main() {
   CHECK_EQ(again.rtty.baud, 75.0);
   CHECK(again.spectralAfc);
   CHECK(again.adaptiveNotch);
+  CHECK(again.lockTones);
   CHECK(!again.modemOnly);                             // modem-only view and band memory persist
   CHECK_EQ(again.bands[4].lastHz, 14091500.0);
   CHECK_EQ(again.bands[3].lastHz, 0.0);
