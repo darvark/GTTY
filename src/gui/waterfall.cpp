@@ -181,12 +181,14 @@ void Waterfall::addSpectrum(const std::vector<float>& db, double binHz) {
   double dt = lastSpectrumUs_ ? (now - lastSpectrumUs_) / 1e6 : 0.0;
   lastSpectrumUs_ = now;
   if (dt > 0 && dt < 2) rowsPerSec_ = rowsPerSec_ > 0 ? 0.9 * rowsPerSec_ + 0.1 / dt : 1 / dt;
-  if (!txHold_.update(transmitting_, now / 1e6)) {
+  float peak = *std::max_element(db.begin() + b0, db.begin() + b1);
+  // Also skip pure digital silence (-120 dB) so muted frames racing ahead of/behind
+  // transmitting_ cannot collapse the noise floor tracker.
+  if (!txHold_.update(transmitting_, now / 1e6) && peak > -115.f) {
     if (avgPower_.size() != db.size()) avgPower_.assign(db.size(), 0.f);
     for (size_t k = 0; k < db.size(); ++k) avgPower_[k] += 0.1f * (std::pow(10.f, db[k] / 10.f) - avgPower_[k]);
     float fl = noise_.update(db.data() + b0, b1 - b0, binHz, dt);
     floorDb_ = 0.95f * floorDb_ + 0.05f * fl;
-    float peak = *std::max_element(db.begin() + b0, db.begin() + b1);
     float desired = std::max(30.f, peak - floorDb_ + 6.f);
     rangeDb_ = 0.95f * rangeDb_ + 0.05f * desired;
   }
