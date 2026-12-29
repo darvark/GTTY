@@ -26,8 +26,8 @@ bool validWord(const std::string& word) {
 }
 
 bool endsExchange(const std::string& word) {
-  return word == "DE" || word == "TU" || word == "CQ" || word == "QRZ"
-      || word == "K" || word == "SK" || word == "QSL";
+  return word == "TU" || word == "CQ" || word == "QRZ"
+      || word == "K" || word == "QSL";
 }
 
 // A word that is not an exchange when clicked. DE and SK end an exchange that came
