@@ -68,7 +68,7 @@ An option gtty-cli does not know is an error (exit status 2), not a file name. O
 | `--shift HZ` | Shift | 170 |
 | `--mark HZ` | Mark tone | 2125 |
 | `--reverse` | Space below mark | off |
-| `--stop N` | Stop bits for encoding | 1.5 |
+| `--stop N` | Stop bits for encoding: 1, 1.5 or 2 | 1.5 |
 | `--rate HZ` | Sample rate for encoding, listening and recording | 48000 |
 | `--ustty` | US-TTY character set instead of ITA2 | ITA2 |
 | `--usos`, `--no-usos` | Unshift on space, or not | unshift on |

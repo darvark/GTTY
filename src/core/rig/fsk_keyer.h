@@ -53,6 +53,7 @@ class FskKeyer {
   void bitbangLoop();
   void setLine(bool mark);
   bool configureUart(std::string& err);
+  unsigned uartStopFlag() const;   // termios: CSTOPB or nothing
 
   int fd_ = -1;
   Method method_ = Method::Uart;

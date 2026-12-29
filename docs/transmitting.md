@@ -12,7 +12,7 @@ gtty can key a transmitter four ways. All of them are set up under *Preferences 
 | Method | How it works | Needs |
 |---|---|---|
 | **AFSK (audio)** | The two tones are generated on the sound card and the rig is used in a data or SSB mode | Audio to the rig, PTT through the rig (CAT, DTR or RTS) or VOX |
-| **FSK via serial UART TXD** | The serial port is set to the RTTY baud rate with 5 data bits and 2 stop bits, and the characters are sent as serial data. TXD idles at mark | A serial port whose TXD line reaches the rig's FSK input, usually through a transistor or opto-coupler |
+| **FSK via serial UART TXD** | The serial port is set to the RTTY baud rate with 5 data bits and 2 stop bits (1 when **Stop bits** is 1), and the characters are sent as serial data. TXD idles at mark | A serial port whose TXD line reaches the rig's FSK input, usually through a transistor or opto-coupler |
 | **FSK via DTR** / **FSK via RTS** | The handshake line is switched between mark and space by a timed thread | A serial port whose DTR or RTS line reaches the rig's FSK input |
 | **CAT text** | The text is handed to the rig's own keyer through Hamlib (`rig_send_morse`, the `KY` command). In RTTY mode those rigs key FSK from it | Elecraft K3, K4, KX3 or Kenwood TS-890 |
 | **TinyFSK** | Text is sent over serial to an adapter running TinyFSK v1.1.0 firmware (`[` TX, `]` RX, `\` abort), which handles Baudot shifting in hardware | A TinyFSK adapter at 9600 8N1 wired to the rig's FSK input (and PTT input if using TinyFSK hardware PTT instead of CAT) |
@@ -39,6 +39,7 @@ AFSK needs the rig in a sideband or data mode (LSB, USB, PKTLSB, PKTUSB). In the
 - **Rig mode on TX**: the mode to select when PTT is keyed. Leave it empty to leave the rig alone, or choose RTTY, RTTYR, LSB, USB, PKTLSB or PKTUSB. Use RTTY for FSK, a data mode or SSB for AFSK. PSK and Olivia have their own setting in the **PSK and Olivia** group of the same page, with the length of the PSK preamble: see [Tuning](tuning.md#transmitting-psk31-and-psk63).
 - **LTRS preamble characters**: letters-shift characters sent before the text to let the far end's decoder lock. Two by default.
 - **PTT lead time**: the delay in milliseconds between keying PTT and the first character, so the rig's relays have settled. 100 ms by default.
+- **Wrap sent lines at column**: RTTY has no line wrap: a line goes on until a new line is sent, and a mechanical teleprinter prints the rest of a long one on top of itself at the right margin. With a column set, the first space after that many characters is sent as a new line, in text typed by hand, from a macro or from a logger alike. A teleprinter's page is 72 characters wide, so 60 to 65 leaves room for the word that is being sent when the column is reached. 0, the default, sends the text as it is. PSK, Olivia and Contestia are not wrapped.
 - **Diddle**: send LTRS while the transmitter is keyed and nothing is queued, so the signal keeps its bit clock and the far end keeps its lock. On by default.
 
 ## Typing and sending

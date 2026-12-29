@@ -127,6 +127,9 @@ void MainWindow::runMacro(int idx) {
   ctx_.exchRcvd = gtk_editable_get_text(GTK_EDITABLE(exchEntry_));
   ctx_.name = gtk_editable_get_text(GTK_EDITABLE(nameEntry_));
   ctx_.serial = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(serialSpin_));
+  ctx_.freqHz = dialFreqHz();
+  ctx_.band = bandForFrequency(ctx_.freqHz);
+  ctx_.mode = modeName();
   // In a contest <XCHG> is its exchange; outside one it is what a logger set, if any.
   if (!settings_.contestId.empty()) ctx_.exchSent = sentExchange(ctx_.serial);
   for (const auto& a : expandMacro(activeMacros()[idx].text, ctx_)) {

@@ -47,6 +47,9 @@ struct TxConfig {
   int pskPostamble = 32;      // PSK: symbols of steady carrier after it, which close its squelch
   bool oliviaEdgeTones = true;   // Olivia: the two tones at the band edges before and after the text
   int ltrsPreamble = 2;       // LTRS characters before the text
+  // RTTY: once a line being sent is this many characters long, the next space goes out
+  // as a line end (CR LF). 0 = send the text as it is.
+  int wrapColumn = 0;
   int pttLeadMs = 100;        // delay between PTT on and first character
   // How long to wait for the rig backend to confirm PTT once the command has gone out,
   // before carrying on without the confirmation. A rig answers its own CAT command well
@@ -156,6 +159,8 @@ class Transmitter : private TxSource {
   CwTone cw_;
   FskKeyer keyer_;
   std::unique_ptr<TinyFskKeyer> tinyfsk_;   // the TinyFSK method's adapter, while its port is open
+  std::string wrapLines(const std::string& text);
+  int txColumn_ = 0;   // characters sent on the line so far, for wrapColumn
   BaudotEncoder encoder_;
   BaudotDecoder echoDecoder_;
   std::atomic<bool> txOn_{false};

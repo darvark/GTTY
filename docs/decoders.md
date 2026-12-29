@@ -133,7 +133,7 @@ This was written from a description of the Icom ports and tested against a simul
 
 *Preferences → RTTY* also holds:
 
-- **Stop bits (TX)**: 1.5 or 2. Receive tolerates either.
+- **Stop bits (TX)**: 1, 1.5 or 2. Receive reads all three. 1.5 is what amateurs send; 1 is a little faster and leaves a mechanical teleprinter or a receiver in a fade less to find its place by.
 - **Character set**: ITA2 (international) or US-TTY.
 - **Unshift on space**: return to letters after a space, as most amateur stations expect.
 - **AFC range** in Hz.

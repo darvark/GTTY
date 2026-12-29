@@ -87,12 +87,12 @@ Selective (Flutter before: see Against fldigi's receiver below).
 
 ### Transmit (src/core/transmitter.cpp)
 
-Text → `BaudotEncoder` (LTRS/FIGS insertion, unshift-on-space mirrored from the
-receiver) → one of:
+Text → line wrap, when a column is set → `BaudotEncoder` (LTRS/FIGS insertion,
+unshift-on-space mirrored from the receiver) → one of:
 
 - **AFSK**: `RttyModulator` generates phase-continuous FSK with fractional bit
   timing and 4 ms envelope ramps; runs inside the PortAudio output callback.
-- **FSK UART**: `FskKeyer` sets the port to 45/50/75/100 baud 5N2 — termios2
+- **FSK UART**: `FskKeyer` sets the port to 45/50/75/100 baud 5N2 (5N1 for one stop bit) — termios2
   `BOTHER` on Linux, the `IOSSIOSPEED` ioctl on macOS — and writes the 5-bit
   codes. Pacing is by `TIOCOUTQ` where the driver reports a queue depth (Linux)
   and by `tcdrain()` where it does not (macOS), so echo and

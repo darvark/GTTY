@@ -344,6 +344,7 @@ bool Settings::loadFrom(const std::string& path) {
   tx.pskLevel = static_cast<float>(dbl(kf, "tx", "psk_level", tx.afskLevel));
   tx.oliviaEdgeTones = boolean(kf, "tx", "olivia_edge_tones", tx.oliviaEdgeTones);
   tx.ltrsPreamble = integer(kf, "tx", "preamble", tx.ltrsPreamble);
+  tx.wrapColumn = integer(kf, "tx", "wrap_column", tx.wrapColumn);
   tx.pttLeadMs = integer(kf, "tx", "ptt_lead_ms", tx.pttLeadMs);
   autoRx = boolean(kf, "tx", "auto_rx", autoRx);
   autoRxDelaySec = dbl(kf, "tx", "auto_rx_delay", autoRxDelaySec);
@@ -552,6 +553,7 @@ bool Settings::saveTo(const std::string& path) const {
   g_key_file_set_double(kf, "tx", "psk_level", tx.pskLevel);
   g_key_file_set_boolean(kf, "tx", "olivia_edge_tones", tx.oliviaEdgeTones);
   g_key_file_set_integer(kf, "tx", "preamble", tx.ltrsPreamble);
+  g_key_file_set_integer(kf, "tx", "wrap_column", tx.wrapColumn);
   g_key_file_set_integer(kf, "tx", "ptt_lead_ms", tx.pttLeadMs);
   g_key_file_set_boolean(kf, "tx", "auto_rx", autoRx);
   g_key_file_set_double(kf, "tx", "auto_rx_delay", autoRxDelaySec);
