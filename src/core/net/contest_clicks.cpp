@@ -29,6 +29,12 @@ bool endsExchange(const std::string& word) {
   return word == "DE" || word == "TU" || word == "CQ" || word == "QRZ"
       || word == "K" || word == "SK" || word == "QSL";
 }
+
+// A word that is not an exchange when clicked. DE and SK end an exchange that came
+// before them, but clicked they are one: Delaware and Saskatchewan.
+bool notAnExchange(const std::string& word) {
+  return endsExchange(word) && word != "DE" && word != "SK";
+}
 }  // namespace
 
 ContestClicks::ContestClicks() {
@@ -92,7 +98,7 @@ std::string classifyContestClick(const std::string& preceding, const std::string
     }
     token.clear();
   }
-  if (afterReport && exchangeWords < 3 && !endsExchange(word)) return "exchange";
+  if (afterReport && exchangeWords < 3 && !notAnExchange(word)) return "exchange";
   if (looksLikeCallsign(word)) return "call";
   return {};
 }
