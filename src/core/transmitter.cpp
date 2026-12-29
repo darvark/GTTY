@@ -138,17 +138,36 @@ size_t Transmitter::pending() const {
   }
 }
 
-void Transmitter::sendText(const std::string& text) {
+// RTTY has no line wrap of its own: a teleprinter prints a long line over itself at the
+// right margin until it is sent CR LF. Once a line has reached the wrap column, the next
+// space becomes the line end. The column carries over from one call to the next, since
+// text comes a character at a time as it is typed.
+std::string Transmitter::wrapLines(const std::string& text) {
+  if (cfg_.wrapColumn <= 0) return text;
+  std::string out;
+  out.reserve(text.size() + 2);
+  for (char c : text) {
+    if (c == '\n') { txColumn_ = 0; out.push_back(c); continue; }
+    if (c == '\r') { out.push_back(c); continue; }
+    if (c == ' ' && txColumn_ >= cfg_.wrapColumn) { txColumn_ = 0; out.push_back('\n'); continue; }
+    if ((static_cast<unsigned char>(c) & 0xC0) != 0x80) ++txColumn_;   // not a further byte of a UTF-8 character
+    out.push_back(c);
+  }
+  return out;
+}
+
+void Transmitter::sendText(const std::string& typed) {
   lastTxActivity_ = std::chrono::steady_clock::now();
   if (audio()) {
     // Varicode and Olivia carry ASCII as typed. A line end goes out as CR LF, as fldigi sends it.
-    for (unsigned char c : text) {
+    for (unsigned char c : typed) {
       if (c == '\r') continue;
       if (c == '\n') textMod().queueChar('\r');
       if (textMod().queueChar(c)) sentText_ = true;
     }
     return;
   }
+  const std::string text = wrapLines(typed);
   if (method() == TxConfig::Method::TinyFsk) {
     if (monitorActive()) for (uint8_t c : encoder_.encode(text)) mod_.queueCode(c);
     if (!tinyfsk_) return;
@@ -296,6 +315,7 @@ void Transmitter::startTx() {
   cwActive_ = false;
   encoder_.reset();
   echoDecoder_.reset();
+  txColumn_ = 0;
   activeTxMode_ = rigTxMode();
   setPtt(true);   // with a rig: its mode first, then PTT
   txStart_ = std::chrono::steady_clock::now();

@@ -43,7 +43,7 @@ struct Prefs {
   GtkWidget *showVote, *voteAbove, *skimmer, *skimmerStep, *skimmerCalls, *radioDec, *radioDecDevice, *radioDecBaud;
   GtkWidget *baud, *mark, *space, *preset, *stopBits, *variant, *uos, *afcRange, *spectralAfc, *adaptiveNotch, *netTx, *followSideband;
   bool applyingPreset = false;
-  GtkWidget *txMethod, *fskDevice, *fskInvert, *tinyfskPtt, *diddle, *afskLevel, *pttViaRig, *txMode, *preamble, *pttLead;
+  GtkWidget *txMethod, *fskDevice, *fskInvert, *tinyfskPtt, *diddle, *wrapColumn, *afskLevel, *pttViaRig, *txMode, *preamble, *pttLead;
   GtkWidget *pskTxMode, *pskPreamble, *pskPostamble, *pskLevel, *pskCarrier, *pskAfcRange;
   GtkWidget *oliviaSearch, *oliviaHold, *oliviaEdgeTones;
   GtkWidget *autoRx, *autoRxDelay, *clearTxOnRx, *wordMode, *autoCqInterval, *autoCqMacro;
@@ -382,7 +382,7 @@ gboolean onCloseRequest(GtkWindow*, gpointer p) {
 
   s.rtty.baud = value(pr->baud);
   s.rtty.setTones(value(pr->mark), value(pr->space));
-  s.rtty.stopBits = selected(pr->stopBits) == 0 ? 1.5 : 2.0;
+  s.rtty.stopBits = selected(pr->stopBits) == 0 ? 1.0 : selected(pr->stopBits) == 1 ? 1.5 : 2.0;
   s.rtty.variant = selected(pr->variant) == 0 ? BaudotVariant::ITA2 : BaudotVariant::USTTY;
   s.rtty.unshiftOnSpace = active(pr->uos);
   s.afcRangeHz = value(pr->afcRange);
@@ -396,6 +396,7 @@ gboolean onCloseRequest(GtkWindow*, gpointer p) {
   s.tx.fskInvert = active(pr->fskInvert);
   s.tx.tinyfskPtt = active(pr->tinyfskPtt);
   s.tx.diddle = active(pr->diddle);
+  s.tx.wrapColumn = static_cast<int>(value(pr->wrapColumn));
   s.tx.afskLevel = static_cast<float>(value(pr->afskLevel) / 100.0);
   s.tx.pttViaRig = active(pr->pttViaRig);
   static const char* modes[] = {"", "RTTY", "RTTYR", "LSB", "USB", "PKTLSB", "PKTUSB"};
@@ -627,7 +628,7 @@ void showPrefsDialog(GtkWidget* parent, Settings& s, std::function<void()> onApp
     g_signal_connect(pr->space, "notify::value", G_CALLBACK(toCustom), pr);
     pr->followSideband = toggle(g, "Follow the rig's sideband", s.followRigSideband,
                                 "Swap mark and space while the rig is in USB or PKTUSB, as Fldigi does. Rev is then only for a station that sends reversed. Needs rig control");
-    pr->stopBits = combo(g, "Stop bits (TX)", {"1.5", "2"}, s.rtty.stopBits >= 2.0 ? 1 : 0);
+    pr->stopBits = combo(g, "Stop bits (TX)", {"1", "1.5", "2"}, s.rtty.stopBits >= 1.75 ? 2 : s.rtty.stopBits >= 1.25 ? 1 : 0);
     GtkWidget* g2 = group(pg, "Code");
     pr->variant = combo(g2, "Character set", {"ITA2", "US-TTY"}, s.rtty.variant == BaudotVariant::ITA2 ? 0 : 1);
     pr->uos = toggle(g2, "Unshift on space", s.rtty.unshiftOnSpace);
@@ -721,6 +722,9 @@ void showPrefsDialog(GtkWidget* parent, Settings& s, std::function<void()> onApp
       gtk_widget_set_sensitive(pp->tinyfskPtt, isTiny);
     }), pr);
     pr->diddle = toggle(g, "Diddle (send LTRS when idle)", s.tx.diddle);
+    pr->wrapColumn = spin(g, "Wrap sent lines at column (0 = off)", 0, 80, 1, s.tx.wrapColumn);
+    adw_action_row_set_subtitle(ADW_ACTION_ROW(pr->wrapColumn),
+                                "RTTY: the first space after this many characters is sent as a new line. A teleprinter's page is 72 wide");
     pr->wordMode = toggle(g, "Word mode type-ahead", s.txWordMode, "Send typed text only after each space or Enter, so typos can be fixed");
     pr->afskLevel = spin(g, "AFSK level (%)", 1, 100, 1, s.tx.afskLevel * 100.0);
     GtkWidget* g2 = group(pg, "Sequencing");

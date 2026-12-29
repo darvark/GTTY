@@ -161,6 +161,28 @@ int main() {
     CHECK(b.ptt == std::vector<bool>({true, false}));
   }
 
+  // ----------------------------------------------- long lines are wrapped at a space
+  {
+    TxConfig tc;
+    tc.wrapColumn = 10;
+    Bench b(tc);
+    b.tx.startTx();
+    b.tx.sendText("THE QUICK BROWN ");     // typed in pieces: the column carries over
+    b.tx.sendText("FOX JUMPS\nOVER THE LAZY DOG");
+    while (b.tx.pending() > 0) b.pull(10);
+    b.tx.stopTx();
+    CHECK(b.runOut());
+    CHECK_EQ(b.echo, std::string("THE QUICK BROWN\r\nFOX JUMPS\r\nOVER THE LAZY\r\nDOG"));
+    // The next transmission starts a line of its own.
+    b.echo.clear();
+    b.tx.startTx();
+    b.tx.sendText("ABCDEFGH IJ KL");
+    while (b.tx.pending() > 0) b.pull(10);
+    b.tx.stopTx();
+    CHECK(b.runOut());
+    CHECK_EQ(b.echo, std::string("ABCDEFGH IJ\r\nKL"));
+  }
+
   // ----------------------------------------------- abort, and dropping what is queued
   {
     Bench b;

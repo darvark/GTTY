@@ -64,7 +64,7 @@ bool FskKeyer::open(const std::string& device, Method m, const RttyParams& p, bo
 bool FskKeyer::configureUart(std::string& err) {
   const int speed = static_cast<int>(std::lround(params_.baud));
   std::string why;
-  if (!winserial::configure(fd_, speed, 5, 1.5, why)) {
+  if (!winserial::configure(fd_, speed, 5, params_.stopBits < 1.25 ? 1.0 : 1.5, why)) {
     err = std::to_string(speed) + " baud, 5 data bits: " + why +
           " (this serial driver will not take the RTTY baud rate; use FSK via DTR/RTS or AFSK)";
     return false;

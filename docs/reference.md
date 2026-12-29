@@ -67,7 +67,7 @@ nav_order: 16
 | **Rig** | Hamlib model, device, speed; PTT method and device, poll interval; filter width on connect; dial frequency without rig |
 | **RTTY** | Baud, tone preset, mark and space tones, follow the rig's sideband, stop bits; character set, unshift on space; AFC range, experimental spectral AFC acquisition, experimental adaptive interference filter, Net |
 | **Decoders** | Per engine: enabled, pane, vote, mode and custom values; best-guess pane and whether it sits below (default) or above the engine panes; Skimmer, channel step and callsigns on the waterfall; the radio's built-in decoder (serial device and speed) |
-| **Transmit** | Keying method, FSK device and polarity, diddle, word mode, AFSK level; PTT through rig, rig mode on TX, LTRS preamble, PTT lead; for PSK, Olivia and Contestia their audio level, rig mode on TX, PSK preamble and postamble, Olivia edge tones; Auto RX and delay, clear TX pane; Auto CQ interval and macro; TX monitor level; CW ID; Tune time-out |
+| **Transmit** | Keying method, FSK device and polarity, diddle, line wrap, word mode, AFSK level; PTT through rig, rig mode on TX, LTRS preamble, PTT lead; for PSK, Olivia and Contestia their audio level, rig mode on TX, PSK preamble and postamble, Olivia edge tones; Auto RX and delay, clear TX pane; Auto CQ interval and macro; TX monitor level; CW ID; Tune time-out |
 | **Station** | Callsign, name, QTH, grid; logbook, SCP and country file paths; waterfall range and direction; RTTY tuning scope (oscilloscope or lines); font size; timestamps; session file; modem-only view; sidebar on the left; appearance |
 | **Cluster** | Host, port, login, commands; only spots of the mode in use, this band, maximum age |
 | **Callbook** | Service, username, password, auto-fill |
@@ -82,7 +82,7 @@ nav_order: 16
 |---|---|
 | Baud | 45.45 |
 | Mark / space | 2125 / 2295 Hz (170 Hz shift, not reversed) |
-| Stop bits (TX) | 1.5 |
+| Stop bits (TX) | 1.5 (1 and 2 are the others) |
 | Character set | ITA2, unshift on space |
 | AFC, ATC | On, range ±60 Hz |
 | Net | On |
