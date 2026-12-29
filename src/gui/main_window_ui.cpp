@@ -60,12 +60,12 @@ void MainWindow::buildUi(AdwApplication* app) {
   gtk_box_append(GTK_BOX(vbox), buildStatusBar());
 
   GtkWidget* hpaned = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
-  gtk_paned_set_start_child(GTK_PANED(hpaned), vbox);
-  gtk_paned_set_end_child(GTK_PANED(hpaned), buildBandMap());
-  gtk_paned_set_resize_start_child(GTK_PANED(hpaned), TRUE);
-  gtk_paned_set_resize_end_child(GTK_PANED(hpaned), FALSE);
+  sidePaned_ = hpaned;
+  mainBox_ = vbox;
+  buildBandMap();
   gtk_paned_set_shrink_start_child(GTK_PANED(hpaned), FALSE);
   gtk_paned_set_shrink_end_child(GTK_PANED(hpaned), FALSE);
+  placeSidebar();
 
   // A banner, not a toast, for audio trouble: without an input stream nothing
   // decodes and a four-second toast at start-up is easy to miss.
@@ -176,8 +176,8 @@ GtkWidget* MainWindow::buildHeader() {
   adw_header_bar_pack_end(ADW_HEADER_BAR(header), mb);
 
   // Band map (spots) sidebar toggle; mirrors the stateful win.bandmap action.
-  GtkWidget* bmBtn = gtk_toggle_button_new();
-  gtk_button_set_icon_name(GTK_BUTTON(bmBtn), "sidebar-show-right-symbolic");
+  GtkWidget* bmBtn = sidebarButton_ = gtk_toggle_button_new();
+  gtk_button_set_icon_name(GTK_BUTTON(bmBtn), settings_.sidebarLeft ? "sidebar-show-symbolic" : "sidebar-show-right-symbolic");
   gtk_actionable_set_action_name(GTK_ACTIONABLE(bmBtn), "win.bandmap");
   gtk_widget_set_tooltip_text(bmBtn, "Show or hide the band map (DX cluster spots)");
   adw_header_bar_pack_end(ADW_HEADER_BAR(header), bmBtn);
@@ -652,21 +652,11 @@ GtkWidget* MainWindow::buildControlRow() {
   baudDrop_ = gtk_drop_down_new_from_strings(kBauds);
   g_signal_connect(baudDrop_, "notify::selected", G_CALLBACK(onControlNotify), this);
   gtk_box_append(GTK_BOX(row), baudDrop_);
-  // Shift and tones are set once for a station and then left alone, so they sit behind
-  // a button instead of taking room in the row (they are in Preferences → RTTY as well).
-  GtkWidget* more = gtk_grid_new();
-  gtk_grid_set_row_spacing(GTK_GRID(more), 6);
-  gtk_grid_set_column_spacing(GTK_GRID(more), 8);
-  auto moreRow = [&](int r, const char* label, GtkWidget* w) {
-    GtkWidget* l = gtk_label_new(label);
-    gtk_label_set_xalign(GTK_LABEL(l), 0.f);
-    gtk_grid_attach(GTK_GRID(more), l, 0, r, 1, 1);
-    gtk_widget_set_hexpand(w, TRUE);
-    gtk_grid_attach(GTK_GRID(more), w, 1, r, 1, 1);
-  };
+  gtk_box_append(GTK_BOX(row), gtk_label_new("Shift"));
   shiftDrop_ = gtk_drop_down_new_from_strings(kShifts);
   g_signal_connect(shiftDrop_, "notify::selected", G_CALLBACK(onControlNotify), this);
-  moreRow(0, "Shift", shiftDrop_);
+  gtk_box_append(GTK_BOX(row), shiftDrop_);
+  gtk_box_append(GTK_BOX(row), gtk_label_new("Tones"));
   {
     std::vector<const char*> names;
     for (const auto& tp : tonePresets()) names.push_back(tp.name);
@@ -674,19 +664,8 @@ GtkWidget* MainWindow::buildControlRow() {
     tonesDrop_ = gtk_drop_down_new_from_strings(names.data());
     gtk_widget_set_tooltip_text(tonesDrop_, "Mark / space tone preset (edit freely in Preferences → RTTY)");
     g_signal_connect(tonesDrop_, "notify::selected", G_CALLBACK(onTonesNotify), this);
-    moreRow(1, "Tones", tonesDrop_);
+    gtk_box_append(GTK_BOX(row), tonesDrop_);
   }
-  shiftTonesPop_ = gtk_popover_new();
-  gtk_popover_set_child(GTK_POPOVER(shiftTonesPop_), more);
-  // Connected after the handlers that apply the choice: a choice made here closes the menu.
-  g_signal_connect(shiftDrop_, "notify::selected", G_CALLBACK(onShiftTonesChosen), this);
-  g_signal_connect(tonesDrop_, "notify::selected", G_CALLBACK(onShiftTonesChosen), this);
-  gtk_box_append(GTK_BOX(row), gtk_label_new("Shift/Tones"));
-  GtkWidget* moreBtn = gtk_menu_button_new();
-  gtk_menu_button_set_icon_name(GTK_MENU_BUTTON(moreBtn), "view-more-symbolic");
-  gtk_menu_button_set_popover(GTK_MENU_BUTTON(moreBtn), shiftTonesPop_);
-  gtk_widget_set_tooltip_text(moreBtn, "Shift and tones");
-  gtk_box_append(GTK_BOX(row), moreBtn);
 
   group();
   auto check = [&](const char* label, const char* tip) {

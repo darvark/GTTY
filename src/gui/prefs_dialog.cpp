@@ -58,7 +58,7 @@ struct Prefs {
   GtkWidget* pskrEnabled;
   GtkWidget *myCall, *myName, *myQth, *myGrid;
   GtkWidget *ctyPath;
-  GtkWidget *scpPath, *logPath, *wfLo, *wfHi, *wfDir, *fontSize, *theme, *modemOnly;
+  GtkWidget *scpPath, *logPath, *wfLo, *wfHi, *wfDir, *fontSize, *theme, *modemOnly, *sidebarLeft, *scopeStyle;
   GtkWidget *gtEnabled, *gtHost, *gtPort, *gtDecodes, *gtLogged, *gtReply;
   GtkWidget *n1mmEnabled, *n1mmHost, *n1mmPort, *n1mmContacts, *n1mmRadio;
   GtkWidget *not1mmXdotool;
@@ -445,9 +445,11 @@ gboolean onCloseRequest(GtkWindow*, gpointer p) {
   s.waterfallLoHz = value(pr->wfLo);
   s.waterfallHiHz = value(pr->wfHi);
   s.waterfallDirection = selected(pr->wfDir);
+  s.scopeStyle = selected(pr->scopeStyle);
   s.fontSize = static_cast<int>(value(pr->fontSize));
   s.theme = selected(pr->theme);
   s.modemOnly = active(pr->modemOnly);
+  s.sidebarLeft = active(pr->sidebarLeft);
   s.gtEnabled = active(pr->gtEnabled);
   s.gtHost = text(pr->gtHost);
   s.gtPort = static_cast<int>(value(pr->gtPort));
@@ -780,12 +782,16 @@ void showPrefsDialog(GtkWidget* parent, Settings& s, std::function<void()> onApp
     pr->wfDir = combo(g2, "Waterfall direction",
                       {"Follow rig sideband (matches the rig's scope)", "Low audio on the left", "Low audio on the right"},
                       s.waterfallDirection);
+    pr->scopeStyle = combo(g2, "RTTY tuning scope",
+                           {"Oscilloscope (crossed bananas)", "Lines (the decoder's filters)"}, s.scopeStyle);
     pr->fontSize = spin(g2, "Text font size (px)", 8, 32, 1, s.fontSize);
     pr->rxTimestamps = toggle(g2, "Timestamps at the start of each received and sent line", s.rxTimestamps);
     pr->rxLogToFile = toggle(g2, "Save received and sent text to a daily session file", s.rxLogToFile);
     pr->rxLogDir = entry(g2, "Session file directory", s.rxLogDir);
     pr->modemOnly = toggle(g2, "Modem-only view", s.modemOnly,
-                           "Hide the band buttons, macros, log row and sidebar (Ctrl+M)");
+                           "Hide the band buttons, macros and log row (Ctrl+M)");
+    pr->sidebarLeft = toggle(g2, "Sidebar on the left", s.sidebarLeft,
+                             "Put the band map and Skimmer sidebar on the left of the window instead of the right");
     pr->theme = combo(g2, "Appearance", {"Follow system", "Light", "Dark"}, s.theme);
     // Preview immediately while the dialog is open.
     g_signal_connect(pr->theme, "notify::selected", G_CALLBACK(+[](GObject* row, GParamSpec*, gpointer) {

@@ -13,6 +13,7 @@ Receiver::Receiver(AudioEngine* engine, EventQueue* events)
     : engine_(engine), events_(events), spectrum_(4096, kInternalRate, 0.875) {
   cfg_.sampleRate = kInternalRate;
   addDefaultDecoders(bank_, cfg_);
+  tube_.configure(kInternalRate, cfg_.params.markFreq, cfg_.params.spaceFreq(), cfg_.params.baud);
   pendingText_.resize(bank_.size() + 1);   // + the voted stream
   trailing_.resize(bank_.size() + 1);
   lastConfidence_.assign(bank_.size(), 0.f);
@@ -165,6 +166,7 @@ void Receiver::configure(const DemodConfig& base) {
   cfg_ = base;
   cfg_.sampleRate = kInternalRate;
   bank_.configureAll(cfg_);
+  tube_.configure(kInternalRate, cfg_.params.markFreq, cfg_.params.spaceFreq(), cfg_.params.baud);
   rebuildVoter();
   if (skimmerOn_) skimmer_.configure(cfg_, skimLo_, skimHi_, skimStep_);
 }
@@ -177,6 +179,11 @@ void Receiver::resetAfc() {
   ++afcEpoch_;
   acquisitionDone_ = false;
   acquisitionStable_ = 0;
+}
+
+void Receiver::setScopeTube(bool on) {
+  std::lock_guard<std::mutex> lk(mu_);
+  tubeOn_ = on;
 }
 
 void Receiver::setAdaptiveNotch(bool enabled) {
@@ -295,6 +302,7 @@ void Receiver::processInternal(const float* inConst, size_t n) {
     olivia_.process(in, n);
   } else {
     bank_.process(in, n);
+    if (tubeOn_) tube_.process(in, n);
     samplePos_ += n;
     voter_.advance(samplePos_);
     double charSamples = cfg_.params.charPeriod() * kInternalRate;
@@ -333,6 +341,7 @@ void Receiver::flushEvents() {
   if (!events_) return;
   if (mutedNow_) {   // decoded from the silence while transmitting: not reception
     for (auto& t : pendingText_) t.clear();
+    { std::vector<ScopePoint> unseen; tube_.take(unseen); }
     if (skimmerOn_) skimmer_.collect([](double, float, const std::string&) {});
     if (skimmerOn_) pskSkimmer_.collect([](double, float, const std::string&) {});
   }
@@ -370,8 +379,12 @@ void Receiver::flushEvents() {
     if (!bank_.slot(i).enabled) continue;
     std::vector<ScopePoint> pts;
     bank_.slot(i).demod->takeScope(pts);
+    // The tuning scope shows the tube's circuits in place of the first engine's filters.
+    if (tubeOn_ && static_cast<int>(i) == kStatusSlot) { pts.clear(); tube_.take(pts); }
     if (!pts.empty()) events_->push(ScopeEvent{static_cast<int>(i), std::move(pts)});
-    events_->push(DemodStatusEvent{static_cast<int>(i), bank_.slot(i).demod->status(), afcEpoch_.load()});
+    const DemodStatus st = bank_.slot(i).demod->status();
+    if (static_cast<int>(i) == kStatusSlot) tube_.setOffset(st.afcOffsetHz);
+    events_->push(DemodStatusEvent{static_cast<int>(i), st, afcEpoch_.load()});
   }
   if (engine_) events_->push(LevelEvent{engine_->inputPeak(), engine_->inputOverruns()});
 }

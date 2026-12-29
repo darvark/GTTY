@@ -242,6 +242,7 @@ class MainWindow {
   void rebuildBandMap();
   void ageSpots();
   void setBandMapVisible(bool on);
+  void placeSidebar();
   void setModemOnly(bool on);
   void scheduleCallLookup();
   void lookupCall();
@@ -251,7 +252,6 @@ class MainWindow {
   void updateRigControls();
   static void onSpotActivated(GtkListBox*, GtkListBoxRow* row, gpointer self);
   static void onFilterNotify(GObject*, GParamSpec*, gpointer self);
-  static void onShiftTonesChosen(GObject*, GParamSpec*, gpointer self);
   static void onIfShiftChanged(GtkSpinButton* s, gpointer self);
   static void onTuneToggled(GtkToggleButton* b, gpointer self);
   static gboolean onCallLookupTimeout(gpointer self);
@@ -396,7 +396,10 @@ class MainWindow {
   GtkWidget* engineRow_ = nullptr;           // the engine panes side by side; the best-guess pane goes above or below it
   std::vector<GtkWidget*> modeDrops_;        // per bank slot; null where the engine has no modes
   GtkWidget* bandMapBox_ = nullptr;
-  bool modemSidebar_ = false;    // sidebar opened by hand while in the modem-only view (not saved)
+  GtkWidget* sidePaned_ = nullptr;       // the main column and the sidebar, either way round
+  GtkWidget* mainBox_ = nullptr;
+  GtkWidget* sidebarButton_ = nullptr;   // header bar
+  GtkWidget* sidebarCollapse_ = nullptr; // sidebar header
   GtkWidget* bandMapList_ = nullptr;
   GtkWidget* bandMapStatus_ = nullptr;
   GtkWidget* bandMapThisBandCheck_ = nullptr;
@@ -496,12 +499,11 @@ class MainWindow {
   bool rxWhenTxEmpty_ = false; // a logger sent "^r": return to receive once the TX text has gone out
   GtkWidget* squelchScale_ = nullptr;
   GtkWidget* modemDrop_ = nullptr;       // RTTY, PSK31, PSK63, Olivia ...
-  GtkWidget* rttyControls_ = nullptr;    // Baud and Shift/Tones: hidden in PSK and Olivia
+  GtkWidget* rttyControls_ = nullptr;    // Baud, Shift and Tones: hidden in PSK and Olivia
   GtkWidget* voteTitle_ = nullptr;       // header of the primary receive pane
   GtkWidget* baudDrop_ = nullptr;
   GtkWidget* shiftDrop_ = nullptr;
   GtkWidget* tonesDrop_ = nullptr;
-  GtkWidget* shiftTonesPop_ = nullptr;   // the menu Shift and Tones sit in
   GtkWidget* callEntry_ = nullptr;
   GtkWidget* rstSEntry_ = nullptr;
   GtkWidget* rstREntry_ = nullptr;

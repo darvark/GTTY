@@ -367,6 +367,7 @@ bool Settings::loadFrom(const std::string& path) {
   bandMapVisible = boolean(kf, "cluster", "bandmap_visible", bandMapVisible);
   bandMapThisBand = boolean(kf, "cluster", "bandmap_this_band", bandMapThisBand);
   modemOnly = boolean(kf, "ui", "modem_only", modemOnly);
+  sidebarLeft = boolean(kf, "ui", "sidebar_left", sidebarLeft);
   callbookProvider = integer(kf, "callbook", "provider", callbookProvider);
   callbookUser = str(kf, "callbook", "user", callbookUser);
   callbookPass = str(kf, "callbook", "password", callbookPass);
@@ -457,6 +458,7 @@ bool Settings::loadFrom(const std::string& path) {
   waterfallLoHz = dbl(kf, "display", "wf_lo", waterfallLoHz);
   waterfallHiHz = dbl(kf, "display", "wf_hi", waterfallHiHz);
   waterfallDirection = integer(kf, "display", "wf_direction", waterfallDirection);
+  scopeStyle = integer(kf, "display", "scope_style", scopeStyle) == 1 ? 1 : 0;
   waterfallZoom = integer(kf, "display", "wf_zoom", waterfallZoom);
   waterfallZoom = waterfallZoom >= 8 ? 8 : waterfallZoom >= 4 ? 4 : waterfallZoom >= 2 ? 2 : 1;
   fontSize = integer(kf, "display", "font_size", fontSize);
@@ -573,6 +575,7 @@ bool Settings::saveTo(const std::string& path) const {
   g_key_file_set_boolean(kf, "cluster", "bandmap_visible", bandMapVisible);
   g_key_file_set_boolean(kf, "cluster", "bandmap_this_band", bandMapThisBand);
   g_key_file_set_boolean(kf, "ui", "modem_only", modemOnly);
+  g_key_file_set_boolean(kf, "ui", "sidebar_left", sidebarLeft);
   g_key_file_set_integer(kf, "callbook", "provider", callbookProvider);
   g_key_file_set_string(kf, "callbook", "user", callbookUser.c_str());
   // In the keyring: not in the file as well.
@@ -665,6 +668,7 @@ bool Settings::saveTo(const std::string& path) const {
   g_key_file_set_double(kf, "display", "wf_lo", waterfallLoHz);
   g_key_file_set_double(kf, "display", "wf_hi", waterfallHiHz);
   g_key_file_set_integer(kf, "display", "wf_direction", waterfallDirection);
+  g_key_file_set_integer(kf, "display", "scope_style", scopeStyle);
   g_key_file_set_integer(kf, "display", "wf_zoom", waterfallZoom);
   g_key_file_set_integer(kf, "display", "font_size", fontSize);
   g_key_file_set_integer(kf, "display", "theme", theme);

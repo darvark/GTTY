@@ -5,7 +5,7 @@ nav_order: 4
 
 # The main window
 
-From top to bottom the window holds the header bar, the waterfall and tuning scope, the receive panes, the transmit pane, the band buttons, the macro buttons, the log row, the control row and a status line. A sidebar on the right holds the DX cluster band map and the Skimmer list.
+From top to bottom the window holds the header bar, the waterfall and tuning scope, the receive panes, the transmit pane, the band buttons, the macro buttons, the log row, the control row and a status line. A sidebar on the right holds the DX cluster band map and the Skimmer list; *Preferences → Station → Sidebar on the left* moves it to the left.
 
 The dividers between the waterfall, the receive panes and the transmit pane can be dragged.
 
@@ -36,7 +36,7 @@ Mouse actions are described under [Tuning](tuning.md).
 
 To the right of the waterfall:
 
-- **XY scope**: the classic crossed-ellipse tuning display. Mark drives one axis, space the other. A well tuned signal shows two ellipses at right angles.
+- **XY scope**: the classic "crossed bananas" oscilloscope tuning display. Mark drives one axis, space the other, and the trace glows and fades as on a tube. A well tuned signal shows two ellipses at right angles. Double-click it for a window of its own (see [Tuning](tuning.md#the-xy-scope)).
 - **AFC readout**: how far the AFC has pulled the decoder from the nominal tones, with **SQL** appended while the squelch is closed.
 - **Quality bar**: the primary decoder's signal quality, 0 to 1. With the squelch on, a red line marks the gate and the shaded part to its left is the muted range: the fill is green while text passes and grey while it is muted.
 - **Level bar**: audio input level. Keep it out of the top band.
@@ -91,7 +91,7 @@ Each band remembers where the dial last was, for RTTY, for PSK and for Olivia se
 
 ## Modem-only view
 
-When a contest logger such as TLF drives gtty over XML-RPC, the logger has its own band switching, macros and log entry. The modem-only view hides the band buttons, the macro buttons, the log row and the sidebar, leaving the waterfall, the receive panes, the transmit pane and the control row. It is on by default; turn it off under *Preferences → Station → Modem-only view*, or switch it with **Ctrl+M**, to use gtty's own band buttons, macros and log. The band map and Skimmer sidebar is hidden too; its button in the header bar opens it when you want the Skimmer list, without changing whether it shows in the full view. The F-key macros still work while hidden. The choice is saved with the configuration.
+When a contest logger such as TLF drives gtty over XML-RPC, the logger has its own band switching, macros and log entry. The modem-only view hides the band buttons, the macro buttons and the log row, leaving the waterfall, the receive panes, the transmit pane and the control row. It is on by default; turn it off under *Preferences → Station → Modem-only view*, or switch it with **Ctrl+M**, to use gtty's own band buttons, macros and log. The band map and Skimmer sidebar shows in both views until you hide it with its button in the header bar. The F-key macros still work while hidden. The choice is saved with the configuration.
 
 ![gtty in the modem-only view: waterfall, XY scope, receive panes, transmit pane and control row](screenshot-modem.png)
 
@@ -127,7 +127,8 @@ The controls sit in one row when the window is wide enough and wrap onto further
 | **Mode** | **RTTY**, **PSK31**, **PSK63**, **QPSK31**, **QPSK63**, or one of seven **OLIVIA** and seven **CONTESTIA** modes (tones/bandwidth). The band buttons, the macros, the log and the rig mode on TX follow it: see [Tuning](tuning.md#psk31-and-psk63) and [Olivia and Contestia](tuning.md#olivia-and-contestia) |
 | **Zoom** | Show the whole waterfall range (1×) or a half, a quarter or an eighth of it around the signal tuned in. Ctrl + scroll wheel on the waterfall does the same |
 | **Baud** | 45.45, 50, 75 or 100 baud |
-| **Shift/Tones ⋮** | Opens **Shift** (170, 200, 425, 450 or 850 Hz) and **Tones** (mark/space presets; *Custom* when the tones were set freely in Preferences). The menu closes when a value is chosen |
+| **Shift** | 170, 200, 425, 450 or 850 Hz; the mark tone stays where it is |
+| **Tones** | Mark/space presets; *Custom* when the tones were set freely in Preferences |
 | **AFC** | Automatic frequency control follows the signal within the AFC range |
 | **ATC** | Automatic threshold control normalizes the mark and space levels |
 | **Rev** | Reverse mark and space, for a station that sends reversed. With rig control the tones already follow the rig's sideband (see [Tuning](tuning.md)) |
@@ -136,7 +137,7 @@ The controls sit in one row when the window is wide enough and wrap onto further
 | **Auto RX** | Return to receive automatically once the transmit buffer has been empty for the configured delay |
 | **Auto CQ** | Repeat the CQ macro with a pause between calls until a callsign is entered. Not shown in modem-only view, where the logger sends the CQs |
 
-In PSK, Olivia and Contestia the row shows only what applies: **Baud**, **Shift/Tones**, **ATC**, **Rev** and **Lock** are put away. **Tune** keys a steady carrier and **Net** transmits where AFC has the received signal. The macro buttons show the set for these modes. A warning beside the frequency in the header bar stays for as long as the rig is in a mode that takes no audio (RTTY, CW), or no audio output device is open. In RTTY the same warning reads *AFSK in RTTY* when the tones go out as audio and the rig is in its RTTY (FSK) mode, where most rigs take none.
+In PSK, Olivia and Contestia the row shows only what applies: **Baud**, **Shift**, **Tones**, **ATC**, **Rev** and **Lock** are put away. **Tune** keys a steady carrier and **Net** transmits where AFC has the received signal. The macro buttons show the set for these modes. A warning beside the frequency in the header bar stays for as long as the rig is in a mode that takes no audio (RTTY, CW), or no audio output device is open. In RTTY the same warning reads *AFSK in RTTY* when the tones go out as audio and the rig is in its RTTY (FSK) mode, where most rigs take none.
 
 ## Status line
 

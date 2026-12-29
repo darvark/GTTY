@@ -20,7 +20,7 @@ True FSK keying can be done via an ordinary USB serial adapter, TinyFSKs support
 
 ![gtty in dark mode decoding a 20 m RTTY band: waterfall with the shaded tone window, XY scope, three decoder engine panes over the best-guess vote pane with highlighted callsigns, the Skimmer list of stations found across the passband, band buttons, macros, the log entry row and the version in the status line](docs/screenshot.png)
 
-The modem-only view (**Ctrl+M**) is for when a contest logger drives gtty: the band buttons, macros, log row and sidebar are put away. gtty then takes fldigi's place as the RTTY modem for [Not1MM](https://github.com/mbridak/not1mm) and [TLF](https://github.com/Tlf/tlf): the logger keeps the log, the F-key messages and the band map, and gtty decodes and keys the transmitter. Setup guides: [Using gtty with Not1MM](docs/integrations.md#using-gtty-with-not1mm), [Using gtty with TLF](docs/integrations.md#using-gtty-with-tlf).
+The modem-only view (**Ctrl+M**) is for when a contest logger drives gtty: the band buttons, macros and log row are put away. gtty then takes fldigi's place as the RTTY modem for [Not1MM](https://github.com/mbridak/not1mm) and [TLF](https://github.com/Tlf/tlf): the logger keeps the log, the F-key messages and the band map, and gtty decodes and keys the transmitter. Setup guides: [Using gtty with Not1MM](docs/integrations.md#using-gtty-with-not1mm), [Using gtty with TLF](docs/integrations.md#using-gtty-with-tlf).
 
 ![gtty in the modem-only view: the waterfall with Skimmer callsigns, XY scope, two decoder engine panes over the best-guess vote pane, the transmit pane and the control row, without the band buttons, macros, log row or sidebar](docs/screenshot-modem.png)
 

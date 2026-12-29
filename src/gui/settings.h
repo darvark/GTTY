@@ -219,6 +219,7 @@ struct Settings {
   int clusterMaxAgeMin = 30;
   bool bandMapVisible = true;
   bool bandMapThisBand = false;
+  bool sidebarLeft = false;       // band map and Skimmer sidebar at the start of the window
   bool modemOnly = true;          // hide band buttons, macros and the log row (a logger drives gtty)
   // callbook
   int callbookProvider = 0;       // 0 none, 1 QRZ.com XML (subscription), 2 HamQTH
@@ -233,6 +234,7 @@ struct Settings {
   // 0 follow the rig's sideband (high audio on the left in RTTY-L / LSB, like the rig's
   // RF scope), 1 low audio on the left, 2 low audio on the right
   int waterfallDirection = 0;
+  int scopeStyle = 0;             // RTTY tuning scope: 0 oscilloscope (crossed bananas), 1 lines from the decoder's filters
   int fontSize = 12;
   int theme = 0;   // 0 follow system, 1 light, 2 dark
 
