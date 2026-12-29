@@ -77,10 +77,10 @@ LSAN_OPTIONS=suppressions=$PWD/tests/lsan.supp ctest --test-dir build-asan
 cmake -S . -B build-tsan -DGTTY_SANITIZE=thread -DGTTY_BUILD_GUI=OFF
 cmake --build build-tsan
 TSAN_OPTIONS=suppressions=$PWD/tests/tsan.supp \
-  setarch "$(uname -m)" -R ctest --test-dir build-tsan -E test_text_append
+  setarch "$(uname -m)" -R ctest --test-dir build-tsan -E 'test_text_append|test_xyscope'
 ```
 
-The two suppression files name only what other libraries do: fontconfig and GTK keep memory for the life of the process, and Hamlib's `rig_open()` races with its own threads over a debug buffer. `setarch -R` switches address-space randomisation off for the run; ThreadSanitizer cannot map its memory with the randomisation recent kernels use. `test_text_append` is left out under ThreadSanitizer: it is single-threaded and runs inside GTK, which is not instrumented. The `sanitizers` job in `.github/workflows/build.yml` runs both on every push.
+The two suppression files name only what other libraries do: fontconfig and GTK keep memory for the life of the process, and Hamlib's `rig_open()` races with its own threads over a debug buffer. `setarch -R` switches address-space randomisation off for the run; ThreadSanitizer cannot map its memory with the randomisation recent kernels use. `test_text_append` and `test_xyscope` are left out under ThreadSanitizer: they are single-threaded and run inside GTK, which is not instrumented. The `sanitizers` job in `.github/workflows/build.yml` runs both on every push.
 
 The two macOS jobs, `test-macos` and `macos-app`, run on the project's own Mac (a self-hosted runner labelled `macOS`, `ARM64`) for a push, a tag and a pull request from a branch of this repository; a release's disk image is built there, so a release waits for that machine to be online. A pull request from a fork runs on GitHub's macOS runner instead: its code is somebody else's, and a self-hosted runner is a machine it would stay on.
 

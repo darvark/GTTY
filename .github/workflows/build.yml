@@ -74,7 +74,7 @@ jobs:
             printf %s gtty-ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null &&
             ctest --test-dir build --output-on-failure
           ' | tee ctest.log
-          if grep -E "(test_text_append|test_secret_store) .*(Skipped|Not Run)" ctest.log; then
+          if grep -E "(test_text_append|test_xyscope|test_secret_store) .*(Skipped|Not Run)" ctest.log; then
             echo "::error::a test that needs the display or the keyring did not run"; exit 1
           fi
       - name: Integration tests (TLF, CQRLOG, log forwarding, online logbooks)
@@ -117,9 +117,9 @@ jobs:
         sanitizer:
           # address: AddressSanitizer with UndefinedBehaviorSanitizer and leak detection.
           - { name: ASan and UBSan, value: address, exclude: "" }
-          # thread: without the GTK text test, which is single-threaded and runs inside
+          # thread: without the GTK tests, which are single-threaded and run inside
           # libraries that are not instrumented.
-          - { name: TSan, value: thread, exclude: "-E test_text_append" }
+          - { name: TSan, value: thread, exclude: "-E 'test_text_append|test_xyscope'" }
     steps:
       - name: Install dependencies
         # Before the checkout, which without git fetches an archive with no tags in it.

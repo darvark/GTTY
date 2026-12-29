@@ -2,6 +2,7 @@
 // Copyright (C) 2026 gtty contributors
 // MainWindow: the log row, picking words from the receive panes, callbook lookup, ADIF export.
 #include "main_window_impl.h"
+#include "rx_word.h"
 
 namespace gtty {
 
@@ -57,25 +58,8 @@ void MainWindow::onRxRightClickEnter(GtkGestureClick* g, int, double, double, gp
   self->sendKeyToNot1mm("Return");
 }
 
-void MainWindow::pickWord(GtkTextView* view, double x, double y) {
-  int bx, by;
-  gtk_text_view_window_to_buffer_coords(view, GTK_TEXT_WINDOW_WIDGET, static_cast<int>(x), static_cast<int>(y), &bx, &by);
-  GtkTextIter it;
-  if (!gtk_text_view_get_iter_at_location(view, &it, bx, by)) return;
-  GtkTextBuffer* buf = gtk_text_view_get_buffer(view);
-  auto isWordChar = [](gunichar c) { return g_unichar_isalnum(c) || c == '/'; };
-  GtkTextIter a = it, b = it;
-  while (!gtk_text_iter_is_start(&a)) {
-    GtkTextIter prev = a;
-    gtk_text_iter_backward_char(&prev);
-    if (!isWordChar(gtk_text_iter_get_char(&prev))) break;
-    a = prev;
-  }
-  while (!gtk_text_iter_is_end(&b) && isWordChar(gtk_text_iter_get_char(&b))) gtk_text_iter_forward_char(&b);
-  gchar* w = gtk_text_buffer_get_text(buf, &a, &b, FALSE);
-  std::string word = upper(w ? w : "");
-  g_free(w);
-  if (word.empty()) return;
+void MainWindow::pickWord(const std::string& wordIn) {
+  const std::string word = upper(wordIn);
   RxSpan embedded{};
   if (looksLikeCallsign(word)) {
     gtk_editable_set_text(GTK_EDITABLE(callEntry_), word.c_str());
@@ -208,20 +192,11 @@ void MainWindow::applyOtherShift() {
   shiftFixFrom_ = shiftFixTo_;
 }
 
-void MainWindow::pickContestWord(GtkTextView* view, double x, double y) {
-  GtkTextIter start, end;
-  std::string token;
-  if (!rxTokenAt(view, x, y, &start, &end, &token)) return;
-  int bx, by;
-  gtk_text_view_window_to_buffer_coords(view, GTK_TEXT_WINDOW_WIDGET,
-                                        static_cast<int>(x), static_cast<int>(y), &bx, &by);
-  GtkTextIter clicked;
-  if (!gtk_text_view_get_iter_at_position(view, &clicked, nullptr, bx, by)) return;
+void MainWindow::pickContestWord(GtkTextView* view, const GtkTextIter& start, const std::string& token, size_t offset) {
   GtkTextIter line = start;
   gtk_text_iter_set_line_offset(&line, 0);
   gchar* before = gtk_text_buffer_get_text(gtk_text_view_get_buffer(view), &line, &start, FALSE);
-  const ContestClick click = contestClickAt(before ? before : "", token,
-      static_cast<size_t>(gtk_text_iter_get_offset(&clicked) - gtk_text_iter_get_offset(&start)));
+  const ContestClick click = contestClickAt(before ? before : "", token, offset);
   g_free(before);
   if (!click.kind.empty()) contestClicks_.append(click.kind, click.word);
 }
@@ -229,8 +204,10 @@ void MainWindow::pickContestWord(GtkTextView* view, double x, double y) {
 void MainWindow::onRxClicked(GtkGestureClick* g, int n, double x, double y, gpointer p) {
   GtkWidget* w = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(g));
   auto* self = static_cast<MainWindow*>(p);
-  if (n > 0 && n % 2 == 0) self->pickContestWord(GTK_TEXT_VIEW(w), x, y);
-  self->pickWord(GTK_TEXT_VIEW(w), x, y);
+  RxWord word;
+  if (!rxWordAt(GTK_TEXT_VIEW(w), x, y, word)) return;
+  if (n > 0 && n % 2 == 0) self->pickContestWord(GTK_TEXT_VIEW(w), word.start, word.text, word.offset);
+  self->pickWord(word.text);
 }
 
 void MainWindow::onCallChanged(GtkEditable*, gpointer p) {

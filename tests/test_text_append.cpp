@@ -8,6 +8,8 @@
 
 #include <string>
 
+#include "core/net/contest_clicks.h"
+#include "rx_word.h"
 #include "text_append.h"
 #include "check.h"
 
@@ -25,6 +27,18 @@ std::string selected(GtkTextBuffer* buf) {
   std::string s = t;
   g_free(t);
   return s;
+}
+
+bool wordAtCell(GtkTextView* view, int offset, int numerator, RxWord& word) {
+  GtkTextIter it;
+  gtk_text_buffer_get_iter_at_offset(gtk_text_view_get_buffer(view), &it, offset);
+  GdkRectangle cell;
+  gtk_text_view_get_iter_location(view, &it, &cell);
+  int x, y;
+  gtk_text_view_buffer_to_window_coords(view, GTK_TEXT_WINDOW_WIDGET,
+                                        cell.x + cell.width * numerator / 4,
+                                        cell.y + cell.height / 2, &x, &y);
+  return rxWordAt(view, x, y, word);
 }
 }  // namespace
 
@@ -101,5 +115,29 @@ int main() {
   gtk_text_buffer_select_range(buf, &b, &a);
   settle();
   CHECK(g_claims > claims);
+
+  gtk_text_buffer_set_text(buf, "599 123 123 K\n599123 ", -1);
+  settle();
+  RxWord word;
+  CHECK(wordAtCell(GTK_TEXT_VIEW(view), 11, 1, word));
+  CHECK_EQ(word.text, std::string("123"));
+  CHECK_EQ(contestClickAt("599 123 ", word.text, word.offset).kind, std::string("exchange"));
+  CHECK_EQ(contestClickAt("599 123 ", word.text, word.offset).word, std::string("123"));
+  CHECK(wordAtCell(GTK_TEXT_VIEW(view), 11, 3, word));
+  CHECK_EQ(word.text, std::string("K"));
+  CHECK_EQ(contestClickAt("599 123 123 ", word.text, word.offset).kind, std::string(""));
+  CHECK(wordAtCell(GTK_TEXT_VIEW(view), 14, 3, word));
+  CHECK_EQ(contestClickAt("", word.text, word.offset).kind, std::string(""));
+  CHECK(wordAtCell(GTK_TEXT_VIEW(view), 17, 1, word));
+  CHECK_EQ(contestClickAt("", word.text, word.offset).word, std::string("123"));
+  CHECK(wordAtCell(GTK_TEXT_VIEW(view), 20, 1, word));
+  CHECK_EQ(contestClickAt("", word.text, word.offset).word, std::string("123"));
+  gtk_text_buffer_set_text(buf, "SP6ABC  ", -1);
+  settle();
+  CHECK(wordAtCell(GTK_TEXT_VIEW(view), 6, 1, word));
+  CHECK_EQ(contestClickAt("", word.text, word.offset).kind, std::string("call"));
+  CHECK_EQ(contestClickAt("", word.text, word.offset).word, std::string("SP6ABC"));
+  CHECK(!wordAtCell(GTK_TEXT_VIEW(view), 7, 1, word));
+
   TEST_MAIN_END();
 }

@@ -161,8 +161,8 @@ class MainWindow {
   void logQso();
   void clearQsoFields();
   void updateDupe();
-  void pickWord(GtkTextView* view, double x, double y);
-  void pickContestWord(GtkTextView* view, double x, double y);
+  void pickWord(const std::string& word);
+  void pickContestWord(GtkTextView* view, const GtkTextIter& start, const std::string& word, size_t offset);
   // The whitespace-delimited word under a point of a receive pane (widget coordinates).
   bool rxTokenAt(GtkTextView* view, double x, double y, GtkTextIter* start, GtkTextIter* end, std::string* text);
   void prepareOtherShift(GtkTextView* view, double x, double y);   // on right-click: offer the other shift's reading

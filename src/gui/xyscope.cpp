@@ -8,18 +8,103 @@
 namespace gtty {
 
 XyScope::XyScope() {
+  stack_ = gtk_stack_new();
+  gtk_widget_set_halign(stack_, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign(stack_, GTK_ALIGN_START);
+  g_object_add_weak_pointer(G_OBJECT(stack_), reinterpret_cast<gpointer*>(&stack_));
   area_ = gtk_drawing_area_new();
+  g_object_add_weak_pointer(G_OBJECT(area_), reinterpret_cast<gpointer*>(&area_));
   gtk_widget_set_size_request(area_, kSize, kSize);
-  gtk_widget_set_halign(area_, GTK_ALIGN_CENTER);
-  gtk_widget_set_valign(area_, GTK_ALIGN_START);
   gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(area_), draw, this, nullptr);
+  gtk_stack_add_named(GTK_STACK(stack_), area_, "scope");
+  GtkWidget* placeholder = gtk_label_new("Scope in\nseparate window");
+  gtk_widget_add_css_class(placeholder, "caption");
+  gtk_stack_add_named(GTK_STACK(stack_), placeholder, "detached");
+  detachAction_ = g_simple_action_new_stateful("detach-xy-scope", nullptr, g_variant_new_boolean(FALSE));
+  g_signal_connect(detachAction_, "activate", G_CALLBACK(+[](GSimpleAction*, GVariant*, gpointer p) {
+    auto* self = static_cast<XyScope*>(p);
+    self->setDetached(!self->detachedWindow_);
+  }), this);
+  g_signal_connect(detachAction_, "change-state", G_CALLBACK(+[](GSimpleAction*, GVariant* state, gpointer p) {
+    static_cast<XyScope*>(p)->setDetached(g_variant_get_boolean(state));
+  }), this);
+}
+
+XyScope::~XyScope() {
+  closeDetached();
+  g_signal_handlers_disconnect_by_data(detachAction_, this);
+  g_object_unref(detachAction_);
+  if (area_) {
+    gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(area_), nullptr, nullptr, nullptr);
+    g_object_remove_weak_pointer(G_OBJECT(area_), reinterpret_cast<gpointer*>(&area_));
+  }
+  if (stack_) g_object_remove_weak_pointer(G_OBJECT(stack_), reinterpret_cast<gpointer*>(&stack_));
+}
+
+void XyScope::setDetached(bool detached) {
+  if (detached && !detachedWindow_) detach();
+  else if (!detached && detachedWindow_) closeDetached();
+}
+
+void XyScope::detach() {
+  GtkRoot* root = gtk_widget_get_root(stack_);
+  if (!GTK_IS_WINDOW(root)) {
+    g_warning("Cannot detach scope without a parent window");
+    return;
+  }
+  detachedWindow_ = gtk_window_new();
+  gtk_window_set_title(GTK_WINDOW(detachedWindow_), "gtty - Scope");
+  gtk_window_set_default_size(GTK_WINDOW(detachedWindow_), 360, 360);
+  gtk_window_set_transient_for(GTK_WINDOW(detachedWindow_), GTK_WINDOW(root));
+  gtk_window_set_destroy_with_parent(GTK_WINDOW(detachedWindow_), TRUE);
+  detachedArea_ = gtk_drawing_area_new();
+  g_object_add_weak_pointer(G_OBJECT(detachedArea_), reinterpret_cast<gpointer*>(&detachedArea_));
+  gtk_widget_set_size_request(detachedArea_, kSize, kSize);
+  gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(detachedArea_), draw, this, nullptr);
+  gtk_widget_set_tooltip_text(detachedArea_, gtk_widget_get_tooltip_text(area_));
+  gtk_window_set_child(GTK_WINDOW(detachedWindow_), detachedArea_);
+  g_signal_connect(detachedWindow_, "close-request", G_CALLBACK(+[](GtkWindow*, gpointer p) -> gboolean {
+    static_cast<XyScope*>(p)->closeDetached();
+    return TRUE;
+  }), this);
+  g_signal_connect(detachedWindow_, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer p) {
+    static_cast<XyScope*>(p)->detachedDestroyed();
+  }), this);
+  gtk_stack_set_visible_child_name(GTK_STACK(stack_), "detached");
+  g_simple_action_set_state(detachAction_, g_variant_new_boolean(TRUE));
+  gtk_window_present(GTK_WINDOW(detachedWindow_));
+}
+
+void XyScope::detachedDestroyed() {
+  detachedWindow_ = nullptr;
+  if (detachedArea_) {
+    gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(detachedArea_), nullptr, nullptr, nullptr);
+    g_object_remove_weak_pointer(G_OBJECT(detachedArea_), reinterpret_cast<gpointer*>(&detachedArea_));
+    detachedArea_ = nullptr;
+  }
+  if (stack_) gtk_stack_set_visible_child_name(GTK_STACK(stack_), "scope");
+  g_simple_action_set_state(detachAction_, g_variant_new_boolean(FALSE));
+  if (area_) gtk_widget_queue_draw(area_);
+}
+
+void XyScope::closeDetached() {
+  if (!detachedWindow_) return;
+  GtkWidget* window = detachedWindow_;
+  g_signal_handlers_disconnect_by_data(window, this);
+  detachedDestroyed();
+  gtk_window_destroy(GTK_WINDOW(window));
+}
+
+void XyScope::queueDraw() {
+  if (area_) gtk_widget_queue_draw(area_);
+  if (detachedArea_) gtk_widget_queue_draw(detachedArea_);
 }
 
 void XyScope::addPoints(const std::vector<ScopePoint>& pts) {
   for (const auto& p : pts) pts_.push_back(p);
   const size_t keep = mode_ == Mode::Phase ? kMaxVectors : kMaxPoints;
   while (pts_.size() > keep) pts_.pop_front();
-  gtk_widget_queue_draw(area_);
+  queueDraw();
 }
 
 void XyScope::setMode(Mode m) {
@@ -27,18 +112,20 @@ void XyScope::setMode(Mode m) {
   mode_ = m;
   pts_.clear();
   tones_.clear();
-  gtk_widget_set_tooltip_text(area_, m == Mode::Phase
+  const char* tooltip = m == Mode::Phase
       ? "Phase scope: a signal tuned in draws an upright line; a leaning one is off frequency, a fan is noise"
       : m == Mode::Tones
       ? "Tones: a signal tuned in fills the marked places, one for each tone. Bars between the marks or outside them: off frequency, or another number of tones or bandwidth"
-      : nullptr);
-  gtk_widget_queue_draw(area_);
+      : nullptr;
+  gtk_widget_set_tooltip_text(area_, tooltip);
+  if (detachedArea_) gtk_widget_set_tooltip_text(detachedArea_, tooltip);
+  queueDraw();
 }
 
 void XyScope::setTones(const std::vector<float>& levels, int margin) {
   tones_ = levels;
   toneMargin_ = margin;
-  gtk_widget_queue_draw(area_);
+  queueDraw();
 }
 
 void XyScope::draw(GtkDrawingArea*, cairo_t* cr, int w, int h, gpointer p) {

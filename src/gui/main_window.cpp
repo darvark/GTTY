@@ -1270,6 +1270,7 @@ void MainWindow::sessionWrite(const std::string& text, bool tx) {
 
 gboolean MainWindow::onCloseRequest(GtkWindow*, gpointer p) {
   auto* self = static_cast<MainWindow*>(p);
+  self->scope_.closeDetached();
   self->settings_.save();
   self->tx_.abortTx();
   // The window and its widgets are destroyed when this returns, but the main loop keeps
