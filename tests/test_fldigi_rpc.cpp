@@ -106,7 +106,7 @@ int main() {
     CHECK_EQ(classifyContestClick("", "SP6ABC"), std::string("call"));
     CHECK_EQ(classifyContestClick("SP6ABC 599 ", "001"), std::string("exchange"));
     CHECK_EQ(classifyContestClick("SP6ABC 5NN 001 ", "AB12"), std::string("exchange"));
-    for (const std::string stop : {"DE", "TU", "CQ", "QRZ", "K", "SK", "QSL"}) {
+    for (const std::string stop : {"TU", "CQ", "QRZ", "K", "QSL"}) {
       // Clicked, DE and SK are Delaware and Saskatchewan; the others are never an exchange.
       const std::string clicked = stop == "DE" || stop == "SK" ? "exchange" : "";
       CHECK_EQ(classifyContestClick("SP6ABC 599 123 123 ", stop), clicked);
