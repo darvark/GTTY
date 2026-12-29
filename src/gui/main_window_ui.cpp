@@ -87,7 +87,7 @@ void MainWindow::buildUi(AdwApplication* app) {
 
   wf_.onClickTune = [this](double hz) {
     if (audioMode()) { setPskCarrier(hz, true); return; }
-    if (settings_.lockTones) return;
+    if (fixedToneRtty()) return;
     double half = settings_.rtty.shift / 2.0;
     double mark = settings_.rtty.reverse ? hz + half : hz - half;
     double lo = 100 + half, hi = Receiver::kInternalRate / 2 - 100 - half;
@@ -102,7 +102,7 @@ void MainWindow::buildUi(AdwApplication* app) {
   wf_.onClick = [this](double hz) {
     if (isPsk(settings_.rxMode)) setPskCarrier(wf_.signalCenterNear(hz, pskBaud(settings_.rxMode)), true);
     else if (isOlivia(settings_.rxMode)) setPskCarrier(wf_.bandCenterNear(hz, modemWidthHz(settings_.rxMode)), true);
-    else if (settings_.lockTones) wf_.onRightClickTune(hz);
+    else if (fixedToneRtty()) wf_.onRightClickTune(hz);
     else wf_.onClickTune(hz);
   };
   wf_.onMiddleClick = [this](double hz) { toggleNotch(hz); };
@@ -111,8 +111,9 @@ void MainWindow::buildUi(AdwApplication* app) {
   wf_.onLabelClick = [this](double markHz, const std::string& call) { tuneToSkimmed(markHz, call); };
   wf_.onNudge = [this](double deltaHz) {
     if (audioMode()) { setPskCarrier(settings_.pskCarrierHz + deltaHz / 5.0, true); return; }   // 2 Hz steps
-    if (settings_.lockTones) {
-      if (!rig_.isOpen()) { toast("Rig not connected"); return; }
+    if (fixedToneRtty()) {
+      if (tx_.transmitting()) { toast("Not while transmitting"); return; }
+      if (!rigState_.connected || rigState_.freqHz <= 0) { toast("Waiting for rig frequency"); return; }
       queueQsy(std::round(rigState_.freqHz + (lsbLike() ? -deltaHz : deltaHz)));
       rx_.resetAfc();
       return;
@@ -122,6 +123,8 @@ void MainWindow::buildUi(AdwApplication* app) {
   };
   wf_.onRightClickTune = [this](double hz) {
     if (!rig_.isOpen()) { toast("Rig not connected"); return; }
+    if (tx_.transmitting()) { toast("Not while transmitting"); return; }
+    if (!rigState_.connected || rigState_.freqHz <= 0) { toast("Waiting for rig frequency"); return; }
     double delta = hz - (audioMode() ? settings_.pskCarrierHz : settings_.rtty.centerFreq());
     queueQsy(std::round(rigState_.freqHz + (lsbLike() ? -delta : delta)));
     rx_.resetAfc();

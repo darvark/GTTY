@@ -329,8 +329,7 @@ bool Settings::loadFrom(const std::string& path) {
   radioDecoderBaud = integer(kf, "decoders", "radio_baud", radioDecoderBaud);
 
   tx.method = static_cast<TxConfig::Method>(integer(kf, "tx", "method", static_cast<int>(tx.method)));
-  // Default to locking RTTY tones when keying with fixed rig tones (FSK, TinyFSK, CAT text).
-  lockTones = boolean(kf, "rtty", "lock_tones", tx.method != TxConfig::Method::Afsk);
+  lockTones = boolean(kf, "rtty", "lock_tones", false);
   tx.fskDevice = str(kf, "tx", "fsk_device", tx.fskDevice);
   tx.fskInvert = boolean(kf, "tx", "fsk_invert", tx.fskInvert);
   tx.tinyfskPtt = boolean(kf, "tx", "tinyfsk_ptt", tx.tinyfskPtt);

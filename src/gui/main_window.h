@@ -140,6 +140,7 @@ class MainWindow {
   void updateWaterfallDirection();
   void setDial(double hz);          // QSY the rig, or the manual dial when no rig
   void queueQsy(double hz);         // non-blocking rig_set_freq on qsyThread_
+  void queueRigMode(const std::string& mode);  // non-blocking rig_set_mode on qsyThread_
   void qsyLoop();
   void updateBandHighlight();
   static void setTooltipIfChanged(GtkWidget* w, const char* text);
@@ -449,9 +450,10 @@ class MainWindow {
   std::mutex qsyMu_;
   std::condition_variable qsyCv_;
   std::optional<double> pendingQsyHz_;
-  bool qsyActive_ = false;
+  std::optional<std::string> pendingQsyMode_;
   bool qsyQuit_ = false;
   std::thread qsyThread_;
+  QsyHold qsyHold_;
   GtkWidget* autoCqCheck_ = nullptr;
   bool prevTxOn_ = false;
   int64_t txEndedAt_ = 0;

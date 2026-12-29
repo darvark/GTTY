@@ -179,6 +179,7 @@ void MainWindow::tuneToSkimmed(double markHz, const std::string& call) {
     setPskCarrier(markHz, true);   // the carrier, in PSK
   } else if (fixedToneRtty()) {
     if (tx_.transmitting()) { toast("Not while transmitting"); return; }
+    if (!rigState_.connected || rigState_.freqHz <= 0) { toast("Waiting for rig frequency"); return; }
     double delta = markHz - activeRtty().markFreq;
     if (std::fabs(delta) >= 1.0) setDial(std::round(rigState_.freqHz + (lsbLike() ? -delta : delta)));
     rx_.resetAfc();

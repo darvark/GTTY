@@ -71,7 +71,7 @@ MainWindow::~MainWindow() {
   tx_.waitForRig();   // PTT off is with the rig thread: let it reach the rig
   rx_.stop();
   radioDecoder_.close();
-  { std::lock_guard<std::mutex> lk(qsyMu_); qsyQuit_ = true; pendingQsyHz_.reset(); }
+  { std::lock_guard<std::mutex> lk(qsyMu_); qsyQuit_ = true; pendingQsyHz_.reset(); pendingQsyMode_.reset(); }
   qsyCv_.notify_all();
   if (qsyThread_.joinable()) qsyThread_.join();
   rig_.close();
@@ -245,7 +245,7 @@ void MainWindow::applyRttyParams(bool resetAfc) {
   if (!tx_.transmitting()) tx_.setMode(settings_.rxMode);
   if (!tx_.transmitting() || !settings_.netTx) tx_.setPskCarrier(pc.carrierHz);
   wf_.setCarrierMode(audioMode());
-  wf_.setHoverBand(settings_.lockTones);
+  wf_.setHoverBand(fixedToneRtty());
   if (audioMode()) {
     wf_.setNominalTones(pc.carrierHz - signalHalfWidthHz(), pc.carrierHz + signalHalfWidthHz());
     wf_.setTones(pc.carrierHz - signalHalfWidthHz(), pc.carrierHz + signalHalfWidthHz());
@@ -423,26 +423,15 @@ void MainWindow::onControlChanged(GtkWidget*, gpointer p) {
   self->settings_.atc = gtk_check_button_get_active(GTK_CHECK_BUTTON(self->atcCheck_));
   self->settings_.rtty.setReversed(gtk_check_button_get_active(GTK_CHECK_BUTTON(self->revCheck_)));
   self->settings_.netTx = gtk_check_button_get_active(GTK_CHECK_BUTTON(self->netCheck_));
-  bool wasLocked = self->settings_.lockTones;
   self->settings_.lockTones = gtk_check_button_get_active(GTK_CHECK_BUTTON(self->lockCheck_));
-  bool snappedTo2125 = false;
-  if (!wasLocked && self->settings_.lockTones) {
-    self->settings_.rtty.shift = 170.0;
-    self->settings_.rtty.markFreq = self->settings_.rtty.reverse ? 2295.0 : 2125.0;
-    snappedTo2125 = true;
-  }
   self->settings_.autoRx = gtk_check_button_get_active(GTK_CHECK_BUTTON(self->autoRxCheck_));
   self->settings_.squelch = static_cast<float>(gtk_range_get_value(GTK_RANGE(self->squelchScale_)));
-  self->applyRttyParams(snappedTo2125);
+  self->applyRttyParams(false);
   gtk_widget_queue_draw(self->qualityBar_);
   self->updateQualityTooltip();
-  if (snappedTo2125) {
-    self->syncControlsFromSettings();
-  } else {
-    self->suppressControlEvents_ = true;
-    gtk_drop_down_set_selected(GTK_DROP_DOWN(self->tonesDrop_), tonePresetIndex(self->settings_.rtty.markFreq, self->settings_.rtty.spaceFreq()));
-    self->suppressControlEvents_ = false;
-  }
+  self->suppressControlEvents_ = true;
+  gtk_drop_down_set_selected(GTK_DROP_DOWN(self->tonesDrop_), tonePresetIndex(self->settings_.rtty.markFreq, self->settings_.rtty.spaceFreq()));
+  self->suppressControlEvents_ = false;
 }
 
 void MainWindow::onControlNotify(GObject*, GParamSpec*, gpointer p) {
@@ -591,11 +580,9 @@ void MainWindow::handle(const Event& e) {
     gtk_level_bar_set_value(GTK_LEVEL_BAR(levelBar_), std::clamp(lv->rxPeak, 0.f, 1.f));
   } else if (auto* rs = std::get_if<RigStateEvent>(&e)) {
     bool wasConnected = rigState_.connected;
-    bool keepFreq = false;
-    { std::lock_guard<std::mutex> lk(qsyMu_); keepFreq = qsyActive_; }
-    const double targetHz = rigState_.freqHz;
     rigState_ = rs->state;
-    if (keepFreq && rigState_.connected) rigState_.freqHz = targetHz;
+    if (auto held = qsyHold_.polled(rigState_.connected, rigState_.freqHz, QsyHold::Clock::now()))
+      rigState_.freqHz = *held;
     updateFreqDisplay(rigState_);
     if (rigState_.widthRefusedHz > 0)
       toast("Rig filter is " + std::to_string(rigState_.widthHz) + " Hz, not the " +
@@ -610,6 +597,13 @@ void MainWindow::handle(const Event& e) {
       if (!audioMode()) toast(sidebandSwapped_ ? "Rig on the upper sideband: mark and space swapped" : "Mark and space as configured");
     }
     if (wasConnected != rigState_.connected) updateRigControls();
+  } else if (auto* qr = std::get_if<QsyResultEvent>(&e)) {
+    if (auto revertHz = qsyHold_.finished(qr->hz, qr->ok, QsyHold::Clock::now())) {
+      rigState_.freqHz = *revertHz;
+      updateFreqDisplay(rigState_);
+      updateDupe();
+    }
+    if (!qr->ok) toast("Rig QSY failed: " + qr->error);
   } else if (auto* ptt = std::get_if<PttEvent>(&e)) {
     pttText_.clear();   // poll() rewrites the label
     gtk_widget_remove_css_class(pttLabel_, ptt->on ? "ptt-rx" : "ptt-tx");
@@ -672,31 +666,46 @@ bool MainWindow::fixedToneRtty() const {
 
 void MainWindow::queueQsy(double hz) {
   if (!rig_.isOpen()) { toast("Rig not connected"); return; }
+  qsyHold_.request(hz, rigState_.freqHz);
   rigState_.freqHz = hz;
   updateFreqDisplay(rigState_);
   {
     std::lock_guard<std::mutex> lk(qsyMu_);
     pendingQsyHz_ = hz;
-    qsyActive_ = true;
+  }
+  qsyCv_.notify_one();
+}
+
+void MainWindow::queueRigMode(const std::string& mode) {
+  if (!rig_.isOpen()) return;
+  {
+    std::lock_guard<std::mutex> lk(qsyMu_);
+    pendingQsyMode_ = mode;
   }
   qsyCv_.notify_one();
 }
 
 void MainWindow::qsyLoop() {
   for (;;) {
-    double hz = 0;
+    std::optional<double> hz;
+    std::optional<std::string> mode;
     {
       std::unique_lock<std::mutex> lk(qsyMu_);
-      qsyCv_.wait(lk, [this] { return qsyQuit_ || pendingQsyHz_.has_value(); });
-      if (!pendingQsyHz_) { qsyActive_ = false; return; }
-      hz = *pendingQsyHz_;
+      qsyCv_.wait(lk, [this] { return qsyQuit_ || pendingQsyHz_.has_value() || pendingQsyMode_.has_value(); });
+      if (qsyQuit_ && !pendingQsyHz_ && !pendingQsyMode_) return;
+      hz = pendingQsyHz_;
       pendingQsyHz_.reset();
+      if (!hz) {
+        mode = pendingQsyMode_;
+        pendingQsyMode_.reset();
+      }
     }
-    if (!rig_.setFreq(hz))
-      events_.push(MessageEvent{"Rig QSY failed: " + rig_.state().error, true});
-    {
-      std::lock_guard<std::mutex> lk(qsyMu_);
-      if (!pendingQsyHz_) qsyActive_ = false;
+    if (hz) {
+      bool ok = rig_.setFreq(*hz);
+      events_.push(QsyResultEvent{*hz, ok, ok ? "" : rig_.state().error});
+    } else if (mode) {
+      if (!rig_.setMode(*mode))
+        events_.push(MessageEvent{"Rig mode: " + rig_.state().error, true});
     }
   }
 }

@@ -84,6 +84,7 @@ nav_order: 16
 | Character set | ITA2, unshift on space |
 | AFC, ATC | On, range ±60 Hz |
 | Net | On |
+| Lock | Off (`[rtty] lock_tones`) |
 | Squelch | 0 |
 | Engine A | Normal; B: Selective; Correlator and ML: on, panes hidden; codec2: off |
 | Skimmer | Off, 50 Hz step |

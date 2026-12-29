@@ -132,10 +132,11 @@ The controls sit in one row when the window is wide enough and wrap onto further
 | **ATC** | Automatic threshold control normalizes the mark and space levels |
 | **Rev** | Reverse mark and space, for a station that sends reversed. With rig control the tones already follow the rig's sideband (see [Tuning](tuning.md)) |
 | **Net** | Transmit on the AFC-tracked receive tones rather than the nominal ones |
+| **Lock** | Keep the RTTY tones fixed and QSY the connected rig on left-click, scroll wheel and Skimmer clicks (see [Tuning](tuning.md#lock)) |
 | **Auto RX** | Return to receive automatically once the transmit buffer has been empty for the configured delay |
 | **Auto CQ** | Repeat the CQ macro with a pause between calls until a callsign is entered. Not shown in modem-only view, where the logger sends the CQs |
 
-In PSK, Olivia and Contestia the row shows only what applies: **Baud**, **Shift/Tones**, **ATC** and **Rev** are put away. **Tune** keys a steady carrier and **Net** transmits where AFC has the received signal. The macro buttons show the set for these modes. A warning beside the frequency in the header bar stays for as long as the rig is in a mode that takes no audio (RTTY, CW), or no audio output device is open. In RTTY the same warning reads *AFSK in RTTY* when the tones go out as audio and the rig is in its RTTY (FSK) mode, where most rigs take none.
+In PSK, Olivia and Contestia the row shows only what applies: **Baud**, **Shift/Tones**, **ATC**, **Rev** and **Lock** are put away. **Tune** keys a steady carrier and **Net** transmits where AFC has the received signal. The macro buttons show the set for these modes. A warning beside the frequency in the header bar stays for as long as the rig is in a mode that takes no audio (RTTY, CW), or no audio output device is open. In RTTY the same warning reads *AFSK in RTTY* when the tones go out as audio and the rig is in its RTTY (FSK) mode, where most rigs take none.
 
 ## Status line
 

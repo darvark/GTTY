@@ -127,7 +127,7 @@ class MainWindow::RpcHost : public FldigiHost {
     return "rig";
   }
   std::string rigMode() const override { return w_.rigState_.connected ? w_.rigState_.mode : "RTTY"; }
-  void setRigMode(const std::string& mode) override { if (w_.rig_.isOpen()) w_.rig_.setMode(mode); }
+  void setRigMode(const std::string& mode) override { w_.queueRigMode(mode); }
   int rigBandwidthHz() const override { return w_.rigState_.connected && w_.rigState_.widthHz > 0 ? w_.rigState_.widthHz : 0; }
   double notchHz() const override { return w_.notches_.empty() ? 0.0 : w_.notches_[0]; }
   void setNotch(double hz) override {

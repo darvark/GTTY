@@ -242,6 +242,7 @@ void MainWindow::onTuneToggled(GtkToggleButton* b, gpointer p) {
 void MainWindow::updateRigControls() {
   gtk_widget_set_sensitive(rigCtlBox_, rigState_.connected);
   gtk_widget_set_visible(ifShiftRow_, rigState_.connected && rigHasIfShift_);
+  wf_.setHoverBand(fixedToneRtty());
 }
 
 void MainWindow::onFilterNotify(GObject*, GParamSpec*, gpointer p) {
