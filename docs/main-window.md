@@ -18,7 +18,7 @@ The dividers between the waterfall, the receive panes and the transmit pane can 
 | Mode | The rig's mode and filter width, *manual* when rig control is off, *rig offline* when it is on but the rig did not answer |
 | RX / TX / TUNE / ID | What the transmitter is doing. Green while receiving, red while keyed |
 | Sidebar button | Shows or hides the band map and Skimmer sidebar |
-| ☰ menu | Preferences, Configurations, Band map, Skimmer, Send CW ID, Reset AFC, Clear RX, Clear all text, Clear notches, Export ADIF, Export Cabrillo, Upload QSOs, Help, About |
+| ☰ menu | Preferences, Configurations, Band map, Skimmer, Detach XY scope, Send CW ID, Reset AFC, Clear RX, Clear all text, Clear notches, Export ADIF, Export Cabrillo, Upload QSOs, Help, About |
 
 The window title shows the name of the active configuration when it is not *Default*.
 
@@ -93,7 +93,7 @@ Each band remembers where the dial last was, for RTTY, for PSK and for Olivia se
 
 When a contest logger such as TLF drives gtty over XML-RPC, the logger has its own band switching, macros and log entry. The modem-only view hides the band buttons, the macro buttons and the log row, leaving the waterfall, the receive panes, the transmit pane and the control row. It is on by default; turn it off under *Preferences → Station → Modem-only view*, or switch it with **Ctrl+M**, to use gtty's own band buttons, macros and log. The band map and Skimmer sidebar shows in both views until you hide it with its button in the header bar. The F-key macros still work while hidden. The choice is saved with the configuration.
 
-![gtty in the modem-only view: waterfall, XY scope, receive panes, transmit pane and control row](screenshot-modem.png)
+![gtty in the modem-only view: waterfall, XY scope, receive panes, transmit pane, control row and the Skimmer sidebar](screenshot-modem.png)
 
 ## Macro buttons
 
