@@ -119,7 +119,7 @@ To install system-wide after building:
 sudo cmake --install build
 ```
 
-To configure, build and package a `.deb` locally (Linux only), run `packaging/build-deb.sh`. The script saves the package in `build-deb/`; CPack records the required shared-library dependencies in the package metadata. To build an AppImage run `packaging/build-appimage.sh`.
+To build a `.deb` locally run `cpack -G DEB` inside the build directory (Linux only). To build an AppImage run `packaging/build-appimage.sh`.
 
 ## What gets installed
 
