@@ -106,13 +106,18 @@ int main() {
     CHECK_EQ(classifyContestClick("", "SP6ABC"), std::string("call"));
     CHECK_EQ(classifyContestClick("SP6ABC 599 ", "001"), std::string("exchange"));
     CHECK_EQ(classifyContestClick("SP6ABC 5NN 001 ", "AB12"), std::string("exchange"));
-    for (const std::string stop : {"TU", "CQ", "QRZ", "K", "QSL"}) {
+    for (const std::string stop : {"DE", "TU", "CQ", "QRZ", "K", "SK", "QSL"}) {
       // Clicked, DE and SK are Delaware and Saskatchewan; the others are never an exchange.
       const std::string clicked = stop == "DE" || stop == "SK" ? "exchange" : "";
       CHECK_EQ(classifyContestClick("SP6ABC 599 123 123 ", stop), clicked);
       CHECK_EQ(classifyContestClick("SP6ABC 5NN ", stop), clicked);
       CHECK_EQ(classifyContestClick("SP6ABC 599 123 " + stop + " ", "123"), std::string(""));
     }
+    // DE and SK before the word end the exchange: what follows them is a callsign again.
+    CHECK_EQ(classifyContestClick("SP6ABC 599 001 DE ", "SP9ABC"), std::string("call"));
+    CHECK_EQ(classifyContestClick("SP6ABC 599 001 SK ", "SP9ABC"), std::string("call"));
+    CHECK_EQ(classifyContestClick("W1AW 599 ", "DE"), std::string("exchange"));
+    CHECK_EQ(classifyContestClick("VE5XX 599 ", "sk"), std::string("exchange"));
     CHECK_EQ(classifyContestClick("SP6ABC 599 123 ", "k"), std::string(""));
     CHECK_EQ(classifyContestClick("SP6ABC 599 123 123 ", "AB12"), std::string("exchange"));
     CHECK_EQ(classifyContestClick("SP6ABC 599 123 123 123 ", "AB12"), std::string(""));

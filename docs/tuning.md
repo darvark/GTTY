@@ -54,7 +54,7 @@ The waterfall sets its own brightness from the band noise inside the rig's passb
 
 The scope plots the filtered mark channel against the filtered space channel. A tuned signal draws two ellipses at right angles: one lights while mark is sent, the other while space is sent. When the pattern is tilted or one ellipse is missing, the signal is off the tones or the shift is wrong. The mark and space levels also set the brightness of the two ellipses.
 
-Use **detach xy_scope** in the application menu to move the scope into a resizable window.
+Use **Detach XY scope** in the application menu to move the scope into a resizable window.
 Close that window or turn off the menu option to return the scope to the main window.
 The detached display follows the current RTTY, PSK or Olivia mode.
 

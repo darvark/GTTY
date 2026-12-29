@@ -149,7 +149,7 @@ GtkWidget* MainWindow::buildHeader() {
   g_menu_append_submenu(menu, "Con_figurations", G_MENU_MODEL(profilesMenu_));
   g_menu_append(menu, "Band _map", "win.bandmap");
   g_menu_append(menu, "S_kimmer", "win.skimmer");
-  g_menu_append(menu, "Detach XY__Scope", "win.detach-xy-scope");
+  g_menu_append(menu, "Detach _XY scope", "win.detach-xy-scope");
   g_menu_append(menu, "Send CW _ID", "win.cw-id");
   g_menu_append(menu, "Reset _AFC", "win.reset-afc");
   g_menu_append(menu, "_Clear RX", "win.clear-rx");
