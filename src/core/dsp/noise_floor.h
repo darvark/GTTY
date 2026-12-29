@@ -71,7 +71,7 @@ class NoiseFloorTracker {
 // receiver back and for spectra already computed from the muted audio (issue #43).
 class TransmitHold {
  public:
-  static constexpr double kTailSec = 2.5;
+  static constexpr double kTailSec = 1.0;
   // keyed: transmitting now. nowSec: a monotonic clock. Returns true to hold.
   bool update(bool keyed, double nowSec) {
     if (keyed) { keyed_ = true; return true; }
