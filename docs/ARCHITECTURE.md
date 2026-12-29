@@ -61,8 +61,10 @@ sound card ──PortAudio──▶ SPSC ring ──▶ Receiver thread
 6. Quality = EMA of |d| at bit centers, where a clean tone reads about 1 with ATC
    on or off; the squelch slider (0..1) gates output below it. The correlator's
    quality is its correlation score on the same scale, so one slider fits all engines.
-7. Scope points are the two filtered channels re-modulated to their tone
-   frequencies (classic mark-X / space-Y crossed-ellipse display).
+7. Each engine keeps scope points from its own two filtered channels, but the
+   tuning scope is fed by `ScopeTube` (`core/dsp/scope_tube.h`) in the receiver:
+   two broad resonators on the mark and space tones, which follow the first
+   engine's AFC, give the mark-X / space-Y crossed ellipses of a terminal unit.
 
 Optional experimental spectral acquisition looks for two consistent, unambiguous
 tone peaks in the AFC range before phase tracking. It is off by default: a

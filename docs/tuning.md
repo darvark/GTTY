@@ -9,7 +9,7 @@ RTTY is sent as two audio tones, mark and space, 170 Hz apart in the usual amate
 
 ## Tones, shift and polarity
 
-The tone pair is set by the **Tones** preset behind the **⋮** button in the control row, or directly under *Preferences → RTTY* with the **Mark tone** and **Space tone** fields. Shift and polarity follow from the two tones: with space above mark the signal is "normal"; with space below mark it is "reversed", shown by the **Rev** box in the control row.
+The tone pair is set by the **Tones** preset in the control row, or directly under *Preferences → RTTY* with the **Mark tone** and **Space tone** fields. Shift and polarity follow from the two tones: with space above mark the signal is "normal"; with space below mark it is "reversed", shown by the **Rev** box in the control row.
 
 Presets:
 
@@ -21,7 +21,7 @@ Presets:
 | 1275 / 1105 (low, reversed) | low tones, reversed |
 | 2125 / 2975 (850 Hz shift) | wide shift, used by some utility stations |
 
-The **Shift** dropdown, behind the **⋮** button in the control row, offers 170, 200, 425, 450 and 850 Hz and keeps the mark tone. **Baud** offers 45.45 (amateur standard), 50, 75 and 100.
+The **Shift** dropdown in the control row offers 170, 200, 425, 450 and 850 Hz and keeps the mark tone. **Baud** offers 45.45 (amateur standard), 50, 75 and 100.
 
 The default tones, mark below space, are how an RTTY signal sounds with the receiver on the lower sideband (LSB, or the rig's RTTY mode), which is the amateur convention. On the upper sideband the audio is mirrored and mark is the higher tone.
 
@@ -58,9 +58,11 @@ The waterfall sets its own brightness from the band noise inside the rig's passb
 
 ## The XY scope
 
-The scope plots the filtered mark channel against the filtered space channel. A tuned signal draws two ellipses at right angles: one lights while mark is sent, the other while space is sent. When the pattern is tilted or one ellipse is missing, the signal is off the tones or the shift is wrong. The mark and space levels also set the brightness of the two ellipses.
+The scope is the oscilloscope tuning display of a terminal unit, the "crossed bananas". The audio through a tuned circuit on the mark tone moves the beam sideways, and through one on the space tone moves it up and down; the screen glows where the beam has been and the glow dies away in about the time of one character. A tuned signal draws two ellipses at right angles, one lying flat while mark is sent and one standing upright while space is sent. When the ellipses lean, grow fat or shrink, the signal is off the tones; when one of them is missing or they do not stand at right angles, the shift is wrong. Noise is a dim cloud in the middle. The circuits follow AFC, so with AFC on the display shows the signal as the decoders have it. The bars under the screen are the mark and space levels.
 
-Use **Detach XY scope** in the application menu to move the scope into a resizable window.
+*Preferences → Station → RTTY tuning scope* chooses between this display (**Oscilloscope**) and **Lines**, which joins the samples of the first decoder's own narrow filters: two thin crossed lines, in a circle, that change little when the signal is off the tones.
+
+Double-click the scope, or use **Detach XY scope** in the application menu, to move the scope into a resizable window. A double click in that window, or on the note left in the scope's place, brings it back.
 Close that window or turn off the menu option to return the scope to the main window.
 The detached display follows the current RTTY, PSK or Olivia mode.
 

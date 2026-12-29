@@ -31,6 +31,7 @@ nav_order: 16
 | Waterfall | Scroll wheel | Nudge the tones by 10 Hz |
 | Waterfall | Right click | Retune the rig so the signal lands on the nominal tones |
 | Waterfall | Middle click | Place or remove a notch |
+| XY scope | Double-click | Move the scope to a window of its own; a double click there, or on the note left in its place, brings it back |
 | Receive pane | Click a word | Fill Call, RST R, Exch rcvd or Name |
 | Receive pane | Double-click a word | Also report a callsign or exchange to a logger reading the [click feed](integrations.md#contest-logger-click-feed-and-literal-transmit) |
 | Receive pane | Right click a word | Offer the word's reading in the other shift |
@@ -46,6 +47,7 @@ nav_order: 16
 | Configurations | Switch, clone, rename, reset or delete configurations |
 | Band map | Show or hide the sidebar |
 | Skimmer | Decode the whole passband |
+| Detach XY scope | Move the tuning scope to a window of its own, or bring it back |
 | Send CW ID | Send the CW identifier now |
 | Reset AFC | Return the decoders to the nominal tones |
 | Clear RX | Clear the receive panes |
@@ -66,7 +68,7 @@ nav_order: 16
 | **RTTY** | Baud, tone preset, mark and space tones, follow the rig's sideband, stop bits; character set, unshift on space; AFC range, experimental spectral AFC acquisition, experimental adaptive interference filter, Net |
 | **Decoders** | Per engine: enabled, pane, vote, mode and custom values; best-guess pane and whether it sits below (default) or above the engine panes; Skimmer, channel step and callsigns on the waterfall; the radio's built-in decoder (serial device and speed) |
 | **Transmit** | Keying method, FSK device and polarity, diddle, word mode, AFSK level; PTT through rig, rig mode on TX, LTRS preamble, PTT lead; for PSK, Olivia and Contestia their audio level, rig mode on TX, PSK preamble and postamble, Olivia edge tones; Auto RX and delay, clear TX pane; Auto CQ interval and macro; TX monitor level; CW ID; Tune time-out |
-| **Station** | Callsign, name, QTH, grid; logbook, SCP and country file paths; waterfall range and direction; font size; timestamps; session file; appearance |
+| **Station** | Callsign, name, QTH, grid; logbook, SCP and country file paths; waterfall range and direction; RTTY tuning scope (oscilloscope or lines); font size; timestamps; session file; modem-only view; sidebar on the left; appearance |
 | **Cluster** | Host, port, login, commands; only spots of the mode in use, this band, maximum age |
 | **Callbook** | Service, username, password, auto-fill |
 | **Online logs** | For LoTW, QRZ.com, Wavelog and World Radio League each: upload off, as logged or on request; TQSL program and Station Location; QRZ.com logbook API key; Wavelog address, station location ID and token; World Radio League API key and logbook |

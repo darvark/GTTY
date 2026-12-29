@@ -68,6 +68,7 @@ int main() {
   c.adaptiveNotch = true;
   c.lockTones = true;
   CHECK(c.modemOnly);                                  // modem-only view is the default
+  CHECK(!c.sidebarLeft);                               // the sidebar is on the right by default
   CHECK_EQ(c.bands[4].lastHz, 0.0);                    // 20m, not visited yet
   // PSK31: RTTY until chosen, with its own band frequencies and rig mode on TX.
   CHECK(c.rxMode == RxMode::Rtty);
@@ -81,6 +82,8 @@ int main() {
   c.tx.pskTxMode = "PKTUSB";
   c.tx.pskPreamble = 48;
   c.modemOnly = false;
+  c.sidebarLeft = true;
+  c.scopeStyle = 1;
   c.bands[4].lastHz = 14091500;
   // Olivia has its own band frequencies and memory; PSK and Olivia their own level, macros and options.
   CHECK_EQ(c.bands[4].oliviaHz, 14071500.0);
@@ -110,6 +113,8 @@ int main() {
   CHECK(again.spectralAfc);
   CHECK(again.adaptiveNotch);
   CHECK(again.lockTones);
+  CHECK(again.sidebarLeft);
+  CHECK_EQ(again.scopeStyle, 1);
   CHECK(!again.modemOnly);                             // modem-only view and band memory persist
   CHECK_EQ(again.bands[4].lastHz, 14091500.0);
   CHECK_EQ(again.bands[3].lastHz, 0.0);

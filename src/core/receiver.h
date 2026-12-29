@@ -16,6 +16,7 @@
 #include "core/dsp/adaptive_notch.h"
 #include "core/dsp/biquad.h"
 #include "core/dsp/resampler.h"
+#include "core/dsp/scope_tube.h"
 #include "core/dsp/spectrum.h"
 #include "core/events.h"
 #include "core/modem/decoder_bank.h"
@@ -84,6 +85,9 @@ class Receiver {
   void setNotches(const std::vector<double>& freqsHz, double bwHz = 60.0);
   std::vector<double> notches() const;
   void setAdaptiveNotch(bool enabled);
+  // RTTY ScopeEvents of kStatusSlot: from the scope's own circuits (ScopeTube), or from
+  // that engine's filters.
+  void setScopeTube(bool on);
 
   void start();  // DSP thread pulling from engine->rxRing()
   void stop();
@@ -104,6 +108,8 @@ class Receiver {
   EventQueue* events_;
   DemodConfig cfg_;
   DecoderBank bank_;
+  ScopeTube tube_;   // the tuning scope's own mark and space circuits (RTTY)
+  bool tubeOn_ = true;
   Voter voter_;
   RxMode mode_ = RxMode::Rtty;
   PskConfig pskCfg_;

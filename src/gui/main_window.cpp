@@ -42,6 +42,7 @@ MainWindow::MainWindow(AdwApplication* app)
   openPskReporter();
   openSessionLog();
   openCluster();
+  placeSidebar();
   setBandMapVisible(settings_.bandMapVisible);
   setModemOnly(settings_.modemOnly);
   applyRttyParams(true);
@@ -228,6 +229,8 @@ void MainWindow::applyRttyParams(bool resetAfc) {
   c.squelch = settings_.squelch;
   rx_.configure(c);
   rx_.setAdaptiveNotch(settings_.adaptiveNotch);
+  rx_.setScopeTube(settings_.scopeStyle == 0);
+  scope_.setStyle(settings_.scopeStyle == 0 ? XyScope::Style::Tube : XyScope::Style::Lines);
   // AFC starts again from the tones as set: what it had followed is no longer true, for
   // the carrier a logger reads back (modem.get_carrier) as for the transmit tones.
   if (resetAfc) { rx_.resetAfc(); primaryAfc_ = 0; }
@@ -451,17 +454,6 @@ void MainWindow::onTonesNotify(GObject*, GParamSpec*, gpointer p) {
   self->settings_.rtty.setTones(tonePresets()[i].mark, tonePresets()[i].space);
   self->applyRttyParams(true);
   self->syncControlsFromSettings();  // update Shift and Rev to match
-}
-
-void MainWindow::onShiftTonesChosen(GObject*, GParamSpec*, gpointer p) {
-  auto* self = static_cast<MainWindow*>(p);
-  // Not when gtty sets the drop-downs itself (a profile, the tones following the shift).
-  if (self->suppressControlEvents_ || !self->shiftTonesPop_) return;
-  // Once the drop-down has put its own list away, which it does after this signal.
-  g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, [](gpointer pop) -> gboolean {
-    gtk_popover_popdown(GTK_POPOVER(pop));
-    return G_SOURCE_REMOVE;
-  }, g_object_ref(self->shiftTonesPop_), g_object_unref);
 }
 
 gboolean MainWindow::onTick(gpointer p) {
@@ -1016,6 +1008,7 @@ void MainWindow::applySettings() {
   openPskReporter();
   openSessionLog();
   openCluster();
+  placeSidebar();
   setBandMapVisible(settings_.bandMapVisible);
   setModemOnly(settings_.modemOnly);
   applyDecoderSettings();
