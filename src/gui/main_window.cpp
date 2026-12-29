@@ -245,6 +245,7 @@ void MainWindow::applyRttyParams(bool resetAfc) {
   if (!tx_.transmitting()) tx_.setMode(settings_.rxMode);
   if (!tx_.transmitting() || !settings_.netTx) tx_.setPskCarrier(pc.carrierHz);
   wf_.setCarrierMode(audioMode());
+  wf_.setHoverBand(settings_.lockTones);
   if (audioMode()) {
     wf_.setNominalTones(pc.carrierHz - signalHalfWidthHz(), pc.carrierHz + signalHalfWidthHz());
     wf_.setTones(pc.carrierHz - signalHalfWidthHz(), pc.carrierHz + signalHalfWidthHz());
@@ -422,15 +423,26 @@ void MainWindow::onControlChanged(GtkWidget*, gpointer p) {
   self->settings_.atc = gtk_check_button_get_active(GTK_CHECK_BUTTON(self->atcCheck_));
   self->settings_.rtty.setReversed(gtk_check_button_get_active(GTK_CHECK_BUTTON(self->revCheck_)));
   self->settings_.netTx = gtk_check_button_get_active(GTK_CHECK_BUTTON(self->netCheck_));
+  bool wasLocked = self->settings_.lockTones;
   self->settings_.lockTones = gtk_check_button_get_active(GTK_CHECK_BUTTON(self->lockCheck_));
+  bool snappedTo2125 = false;
+  if (!wasLocked && self->settings_.lockTones) {
+    self->settings_.rtty.shift = 170.0;
+    self->settings_.rtty.markFreq = self->settings_.rtty.reverse ? 2295.0 : 2125.0;
+    snappedTo2125 = true;
+  }
   self->settings_.autoRx = gtk_check_button_get_active(GTK_CHECK_BUTTON(self->autoRxCheck_));
   self->settings_.squelch = static_cast<float>(gtk_range_get_value(GTK_RANGE(self->squelchScale_)));
-  self->applyRttyParams(false);
+  self->applyRttyParams(snappedTo2125);
   gtk_widget_queue_draw(self->qualityBar_);
   self->updateQualityTooltip();
-  self->suppressControlEvents_ = true;
-  gtk_drop_down_set_selected(GTK_DROP_DOWN(self->tonesDrop_), tonePresetIndex(self->settings_.rtty.markFreq, self->settings_.rtty.spaceFreq()));
-  self->suppressControlEvents_ = false;
+  if (snappedTo2125) {
+    self->syncControlsFromSettings();
+  } else {
+    self->suppressControlEvents_ = true;
+    gtk_drop_down_set_selected(GTK_DROP_DOWN(self->tonesDrop_), tonePresetIndex(self->settings_.rtty.markFreq, self->settings_.rtty.spaceFreq()));
+    self->suppressControlEvents_ = false;
+  }
 }
 
 void MainWindow::onControlNotify(GObject*, GParamSpec*, gpointer p) {
