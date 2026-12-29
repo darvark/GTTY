@@ -149,6 +149,7 @@ GtkWidget* MainWindow::buildHeader() {
   g_menu_append_submenu(menu, "Con_figurations", G_MENU_MODEL(profilesMenu_));
   g_menu_append(menu, "Band _map", "win.bandmap");
   g_menu_append(menu, "S_kimmer", "win.skimmer");
+  g_menu_append(menu, "Detach XY__Scope", "win.detach-xy-scope");
   g_menu_append(menu, "Send CW _ID", "win.cw-id");
   g_menu_append(menu, "Reset _AFC", "win.reset-afc");
   g_menu_append(menu, "_Clear RX", "win.clear-rx");
@@ -732,6 +733,7 @@ GtkWidget* MainWindow::buildStatusBar() {
 }
 
 void MainWindow::installActions() {
+  g_action_map_add_action(G_ACTION_MAP(window_), scope_.detachAction());
   struct A { const char* name; };
   static const char* names[] = {"prefs", "reset-afc", "clear-rx", "export-adif", "export-cabrillo", "upload-log", "about",
                                 "log-qso", "clear-qso", "abort-tx", "start-tx", "stop-tx", "clear-notches",

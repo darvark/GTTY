@@ -92,7 +92,7 @@ In CI the `test` job runs the unit tests under `xvfb-run`, so `test_text_append`
 
 The `deb` job runs `lintian` on each package and fails on an error or a warning; a tag that is accepted goes into an override with its reason. The `test` job validates the metainfo with `appstreamcli` and the desktop entry with `desktop-file-validate`.
 
-Locally: `cd build && cpack -G DEB` makes a `.deb`; `packaging/build-appimage.sh` makes an AppImage.
+Locally: `packaging/build-deb.sh` configures, builds and makes a `.deb` in `build-deb/`; `packaging/build-appimage.sh` makes an AppImage.
 
 ## Windows (experimental)
 

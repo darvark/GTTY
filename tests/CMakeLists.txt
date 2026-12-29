@@ -62,6 +62,12 @@ if(GTK4_FOUND)
   target_link_libraries(test_text_append PRIVATE gttycore PkgConfig::GTK4)
   add_test(NAME test_text_append COMMAND test_text_append)
   set_tests_properties(test_text_append PROPERTIES SKIP_RETURN_CODE 77)
+
+  add_executable(test_xyscope test_xyscope.cpp ${CMAKE_SOURCE_DIR}/src/gui/xyscope.cpp)
+  target_include_directories(test_xyscope PRIVATE ${CMAKE_SOURCE_DIR}/src/gui)
+  target_link_libraries(test_xyscope PRIVATE gttycore PkgConfig::GTK4)
+  add_test(NAME test_xyscope COMMAND test_xyscope)
+  set_tests_properties(test_xyscope PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 # gtty driven by Not1MM's own fldigi and rigctld clients (tests/integration).

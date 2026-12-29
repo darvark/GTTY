@@ -18,18 +18,31 @@ namespace gtty {
 class XyScope {
  public:
   XyScope();
-  GtkWidget* widget() const { return area_; }
+  ~XyScope();
+  XyScope(const XyScope&) = delete;
+  XyScope& operator=(const XyScope&) = delete;
+  GtkWidget* widget() const { return stack_; }
+  GAction* detachAction() const { return G_ACTION(detachAction_); }
+  void closeDetached();
   void addPoints(const std::vector<ScopePoint>& pts);
   enum class Mode { Xy, Phase, Tones };
   void setMode(Mode m);
   // Tones (Olivia): the level at every half tone spacing, `margin` tone spacings beyond the
   // band either side; entry 2 * (margin + k) is tone k (OliviaDemod::toneLevels).
   void setTones(const std::vector<float>& levels, int margin);
-  void setLevels(float mark, float space) { mark_ = mark; space_ = space; gtk_widget_queue_draw(area_); }
+  void setLevels(float mark, float space) { mark_ = mark; space_ = space; queueDraw(); }
 
  private:
+  void setDetached(bool detached);
+  void detach();
+  void queueDraw();
+  void detachedDestroyed();
   static void draw(GtkDrawingArea*, cairo_t* cr, int w, int h, gpointer self);
+  GtkWidget* stack_;
   GtkWidget* area_;
+  GSimpleAction* detachAction_;
+  GtkWidget* detachedWindow_ = nullptr;
+  GtkWidget* detachedArea_ = nullptr;
   std::deque<ScopePoint> pts_;
   std::vector<float> tones_;
   int toneMargin_ = 0;
