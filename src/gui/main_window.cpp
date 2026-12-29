@@ -33,6 +33,7 @@ MainWindow::MainWindow(AdwApplication* app)
 
   openRadioDecoder();   // before the keyer and the PTT port: see RigDecodePort
   openAudio();
+  qsyThread_ = std::thread([this] { qsyLoop(); });
   openRig();
   openGridTracker();
   openN1mm();
@@ -70,6 +71,9 @@ MainWindow::~MainWindow() {
   tx_.waitForRig();   // PTT off is with the rig thread: let it reach the rig
   rx_.stop();
   radioDecoder_.close();
+  { std::lock_guard<std::mutex> lk(qsyMu_); qsyQuit_ = true; pendingQsyHz_.reset(); }
+  qsyCv_.notify_all();
+  if (qsyThread_.joinable()) qsyThread_.join();
   rig_.close();
   engine_.closeInput();
   engine_.closeOutput();
@@ -287,6 +291,7 @@ void MainWindow::updateModeUi() {
   gtk_widget_set_visible(rttyControls_, !p);
   gtk_widget_set_visible(atcCheck_, !p);
   gtk_widget_set_visible(revCheck_, !p);
+  gtk_widget_set_visible(lockCheck_, !p);
   setTooltipIfChanged(tuneButton_, p ? "Key the transmitter with a steady carrier to set the drive: PSK and Olivia want no ALC action at all. Switches off after the time-out set in Preferences → Transmit"
                                      : "Key the transmitter with a steady mark tone to set drive and ALC; switches off after the time-out set in Preferences → Transmit");
   setTooltipIfChanged(netCheck_, p ? "Transmit where AFC has the received signal" : "Transmit on the AFC-tracked receive tones");
@@ -397,6 +402,7 @@ void MainWindow::syncControlsFromSettings() {
   gtk_check_button_set_active(GTK_CHECK_BUTTON(atcCheck_), settings_.atc);
   gtk_check_button_set_active(GTK_CHECK_BUTTON(revCheck_), settings_.rtty.reverse);
   gtk_check_button_set_active(GTK_CHECK_BUTTON(netCheck_), settings_.netTx);
+  gtk_check_button_set_active(GTK_CHECK_BUTTON(lockCheck_), settings_.lockTones);
   gtk_check_button_set_active(GTK_CHECK_BUTTON(autoRxCheck_), settings_.autoRx);
   gtk_range_set_value(GTK_RANGE(squelchScale_), settings_.squelch);
   for (size_t i = 0; i < macroButtons_.size(); ++i) {
@@ -416,6 +422,7 @@ void MainWindow::onControlChanged(GtkWidget*, gpointer p) {
   self->settings_.atc = gtk_check_button_get_active(GTK_CHECK_BUTTON(self->atcCheck_));
   self->settings_.rtty.setReversed(gtk_check_button_get_active(GTK_CHECK_BUTTON(self->revCheck_)));
   self->settings_.netTx = gtk_check_button_get_active(GTK_CHECK_BUTTON(self->netCheck_));
+  self->settings_.lockTones = gtk_check_button_get_active(GTK_CHECK_BUTTON(self->lockCheck_));
   self->settings_.autoRx = gtk_check_button_get_active(GTK_CHECK_BUTTON(self->autoRxCheck_));
   self->settings_.squelch = static_cast<float>(gtk_range_get_value(GTK_RANGE(self->squelchScale_)));
   self->applyRttyParams(false);
@@ -572,7 +579,11 @@ void MainWindow::handle(const Event& e) {
     gtk_level_bar_set_value(GTK_LEVEL_BAR(levelBar_), std::clamp(lv->rxPeak, 0.f, 1.f));
   } else if (auto* rs = std::get_if<RigStateEvent>(&e)) {
     bool wasConnected = rigState_.connected;
+    bool keepFreq = false;
+    { std::lock_guard<std::mutex> lk(qsyMu_); keepFreq = qsyActive_; }
+    const double targetHz = rigState_.freqHz;
     rigState_ = rs->state;
+    if (keepFreq && rigState_.connected) rigState_.freqHz = targetHz;
     updateFreqDisplay(rigState_);
     if (rigState_.widthRefusedHz > 0)
       toast("Rig filter is " + std::to_string(rigState_.widthHz) + " Hz, not the " +
@@ -641,6 +652,41 @@ bool MainWindow::sidebandSwap() const {
 
 RttyParams MainWindow::activeRtty() const {
   return sidebandSwap() ? settings_.rtty.swappedTones() : settings_.rtty;
+}
+
+bool MainWindow::fixedToneRtty() const {
+  return !audioMode() && settings_.lockTones && rig_.isOpen();
+}
+
+void MainWindow::queueQsy(double hz) {
+  if (!rig_.isOpen()) { toast("Rig not connected"); return; }
+  rigState_.freqHz = hz;
+  updateFreqDisplay(rigState_);
+  {
+    std::lock_guard<std::mutex> lk(qsyMu_);
+    pendingQsyHz_ = hz;
+    qsyActive_ = true;
+  }
+  qsyCv_.notify_one();
+}
+
+void MainWindow::qsyLoop() {
+  for (;;) {
+    double hz = 0;
+    {
+      std::unique_lock<std::mutex> lk(qsyMu_);
+      qsyCv_.wait(lk, [this] { return qsyQuit_ || pendingQsyHz_.has_value(); });
+      if (!pendingQsyHz_) { qsyActive_ = false; return; }
+      hz = *pendingQsyHz_;
+      pendingQsyHz_.reset();
+    }
+    if (!rig_.setFreq(hz))
+      events_.push(MessageEvent{"Rig QSY failed: " + rig_.state().error, true});
+    {
+      std::lock_guard<std::mutex> lk(qsyMu_);
+      if (!pendingQsyHz_) qsyActive_ = false;
+    }
+  }
 }
 
 void MainWindow::updateWaterfallDirection() {
