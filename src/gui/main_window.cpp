@@ -3,6 +3,7 @@
 // MainWindow: construction, the tick and its events, settings and profiles, the receive panes' text.
 #include "main_window_impl.h"
 #include "gtty_authors.h"
+#include "log_dialog.h"
 
 namespace gtty {
 
@@ -952,6 +953,7 @@ void MainWindow::onAction(GSimpleAction* a, GVariant*, gpointer p) {
   else if (name == "clear-rx") self->clearRx();
   else if (name == "clear-text") self->clearText();
   else if (name == "clear-notches") self->clearNotches();
+  else if (name == "logbook") self->openLogDialog();
   else if (name == "export-adif") self->exportAdif();
   else if (name == "export-cabrillo") self->exportCabrillo();
   else if (name == "upload-log") self->uploadPending();
@@ -988,6 +990,7 @@ void MainWindow::applySettings() {
   if (settings_.logDbPath != openLogPath_) {
     log_.close();
     openLogPath_.clear();
+    uploadsOut_.clear();   // answers still to come are about the other logbook's QSOs
     if (log_.open(settings_.logDbPath, err)) openLogPath_ = settings_.logDbPath;
     else toast("Logbook: " + err);
   }
@@ -995,6 +998,7 @@ void MainWindow::applySettings() {
   // The contest decides what a dupe is and which QSOs the count names.
   log_.setContest(settings_.contestId, settings_.contestSince);
   updateQsoCount();
+  refreshLogDialog(logWindow_, openLogPath_);
   updateDupe();
   bandMapDirty_ = true;
   if (!settings_.scpPath.empty()) scp_.load(settings_.scpPath, err);
@@ -1264,6 +1268,7 @@ void MainWindow::sessionWrite(const std::string& text, bool tx) {
 gboolean MainWindow::onCloseRequest(GtkWindow*, gpointer p) {
   auto* self = static_cast<MainWindow*>(p);
   self->scope_.closeDetached();
+  if (self->logWindow_) gtk_window_destroy(GTK_WINDOW(self->logWindow_));   // its "destroy" clears logWindow_
   self->settings_.save();
   self->tx_.abortTx();
   // The window and its widgets are destroyed when this returns, but the main loop keeps

@@ -53,6 +53,7 @@ nav_order: 16
 | Clear RX | Clear the receive panes |
 | Clear all text | Clear the receive and transmit panes |
 | Clear notches | Remove every notch |
+| Logbook… | Open the [logbook window](logging.md#the-logbook-window): search, correct or delete QSOs, and open or start another logbook file |
 | Export ADIF… | Write the logbook to an ADIF file |
 | Export Cabrillo… | Write the log of the contest set under *Preferences → Contest* as a Cabrillo file |
 | Upload QSOs… | Send what LoTW, QRZ.com, Wavelog and World Radio League have not had yet, after asking |

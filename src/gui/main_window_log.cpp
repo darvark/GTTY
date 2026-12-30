@@ -2,6 +2,7 @@
 // Copyright (C) 2026 gtty contributors
 // MainWindow: the log row, picking words from the receive panes, callbook lookup, ADIF export.
 #include "main_window_impl.h"
+#include "log_dialog.h"
 #include "rx_word.h"
 
 namespace gtty {
@@ -248,6 +249,7 @@ void MainWindow::logQso() {
   std::string err;
   if (!log_.add(q, err)) { toast("Log failed: " + err); return; }
   updateQsoCount();   // the score with this QSO in it, which the N1MM packet reports
+  refreshLogDialog(logWindow_);
   gtReportQso(q);
   fllogReportQso(q);
   xlogReportQso(q);
@@ -344,6 +346,54 @@ void MainWindow::clearQsoFields() {
   gtk_editable_set_text(GTK_EDITABLE(rstSEntry_), "599");
   gtk_editable_set_text(GTK_EDITABLE(exchEntry_), "");
   gtk_editable_set_text(GTK_EDITABLE(nameEntry_), "");
+}
+
+void MainWindow::switchLogbook(const std::string& path) {
+  if (path.empty() || path == openLogPath_) return;
+  log_.close();
+  std::string err;
+  if (!log_.open(path, err)) {
+    toast("Logbook: " + err);
+    // Back to the one that was open, which is still the one the settings name.
+    std::string dummy;
+    if (!openLogPath_.empty() && !log_.open(openLogPath_, dummy)) openLogPath_.clear();
+    refreshLogDialog(logWindow_);
+    return;
+  }
+  uploadsOut_.clear();   // answers still to come are about the other logbook's QSOs
+  openLogPath_ = path;
+  settings_.logDbPath = path;
+  settings_.save();
+  updateQsoCount();
+  updateDupe();
+  bandMapDirty_ = true;
+  openN1mm();
+  refreshLogDialog(logWindow_, openLogPath_);
+  gchar* base = g_path_get_basename(path.c_str());
+  toast(std::string("Logbook: ") + base);
+  g_free(base);
+}
+
+void MainWindow::openLogDialog() {
+  if (!log_.isOpen()) {
+    toast("Logbook is not open");
+    return;
+  }
+  if (logWindow_) {
+    gtk_window_present(GTK_WINDOW(logWindow_));
+    return;
+  }
+  logWindow_ = showLogDialog(
+      window_, log_, openLogPath_,
+      [this] {
+        updateQsoCount();
+        updateDupe();
+        bandMapDirty_ = true;
+      },
+      [this](const std::string& path) { switchLogbook(path); });
+  g_signal_connect(logWindow_, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer p) {
+    static_cast<MainWindow*>(p)->logWindow_ = nullptr;
+  }), this);
 }
 
 void MainWindow::exportAdif() {

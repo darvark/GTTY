@@ -10,6 +10,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <chrono>
 #include <string>
 #include <thread>
@@ -172,6 +173,8 @@ class MainWindow {
   mutable std::chrono::steady_clock::time_point lastNot1mmSent_{};
   void sendKeyToNot1mm(const std::string& keyName) const;
   void applyOtherShift();                                          // menu item: rewrite the word in the pane
+  void openLogDialog();
+  void switchLogbook(const std::string& path);
   void exportAdif();
   void exportCabrillo();
   static void onCabrilloSaved(GObject* src, GAsyncResult* res, gpointer p);
@@ -365,6 +368,7 @@ class MainWindow {
 
   // widgets
   GtkWidget* window_ = nullptr;
+  GtkWidget* logWindow_ = nullptr;
   AdwToastOverlay* toasts_ = nullptr;
   GtkWidget* audioBanner_ = nullptr;         // persistent "audio not working" notice above the content
   // The input being watched by checkInputHealth: when it opened (0 = not watching), its name
@@ -480,6 +484,10 @@ class MainWindow {
   LogUploader uploader_;
   struct UploadTally { int sent = 0, had = 0, failed = 0; std::string problem; };
   UploadTally uploadTally_[std::size(kUploadServices)];                // per service, since the queue last ran empty
+  // QSOs given to the uploader and not answered for, by service and id, in the logbook now
+  // open. An answer for anything else is not noted: ids start at 1 in every logbook, and
+  // one that came after the logbook was changed would mark another QSO as uploaded.
+  std::set<std::pair<int, int64_t>> uploadsOut_;
   bool uploadBusy_ = false;                   // a run asked for from the menu is still going
   unsigned uploadWarned_ = 0;                 // services said once to be not set up (bit per service)
   RecordForwarder xlog_{xlogSend};
