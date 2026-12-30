@@ -11,7 +11,6 @@
 #include <fcntl.h>
 #include <optional>
 #include <poll.h>
-#include <sys/eventfd.h>
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
@@ -75,6 +74,9 @@ bool readSome(int fd, std::string& out) {
   }
 }
 
+// Waits for the adapter to write something, for wake(), or for `ms` (-1: for as long as it
+// takes). `wakeFd` is the reading end of the keyer's pipe, and is emptied here: whoever
+// waits looks at everything a wake can be about afterwards.
 void waitEvent(int fd, int wakeFd, int ms) {
   pollfd fds[2];
   nfds_t nfds = 0;
@@ -84,10 +86,29 @@ void waitEvent(int fd, int wakeFd, int ms) {
   if (::poll(fds, nfds, ms) > 0 && wakeFd >= 0) {
     const pollfd& wf = fds[nfds - 1];
     if (wf.revents & POLLIN) {
-      uint64_t v;
-      while (::read(wakeFd, &v, sizeof v) > 0) {}
+      char buf[64];
+      while (::read(wakeFd, buf, sizeof buf) > 0) {}
     }
   }
+}
+
+// A pipe rather than an eventfd, which only Linux has. Both ends must not block: a full
+// pipe already holds a wake, and an empty one has been read out.
+bool openWakePipe(int fds[2]) {
+  if (::pipe(fds) != 0) return false;
+  for (int i = 0; i < 2; ++i) {
+    int fl = ::fcntl(fds[i], F_GETFL);
+    int fdfl = ::fcntl(fds[i], F_GETFD);
+    if (fl < 0 || fdfl < 0 || ::fcntl(fds[i], F_SETFL, fl | O_NONBLOCK) < 0 ||
+        ::fcntl(fds[i], F_SETFD, fdfl | FD_CLOEXEC) < 0) {
+      int e = errno;
+      ::close(fds[0]);
+      ::close(fds[1]);
+      errno = e;
+      return false;
+    }
+  }
+  return true;
 }
 
 char baudConfigChar(double baud) {
@@ -184,8 +205,8 @@ bool TinyFskKeyer::open(const std::string& device, const RttyParams& p,
     return false;
   }
 
-  int wakeFd = ::eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
-  if (wakeFd < 0) {
+  int wakeFds[2];
+  if (!openWakePipe(wakeFds)) {
     err = device + ": " + std::strerror(errno);
     ::close(fd);
     return false;
@@ -196,7 +217,8 @@ bool TinyFskKeyer::open(const std::string& device, const RttyParams& p,
   ::ioctl(fd, TIOCMBIS, &dtr);
 
   fd_ = fd;
-  wakeFd_ = wakeFd;
+  wakeRd_ = wakeFds[0];
+  wakeWr_ = wakeFds[1];
   device_ = device;
   abortReq_.store(false);
   active_.store(false);
@@ -222,9 +244,9 @@ bool TinyFskKeyer::open(const std::string& device, const RttyParams& p,
 }
 
 void TinyFskKeyer::wake() {
-  if (wakeFd_ >= 0) {
-    uint64_t one = 1;
-    ssize_t r = ::write(wakeFd_, &one, sizeof one);
+  if (wakeWr_ >= 0) {
+    const char one = 1;
+    ssize_t r = ::write(wakeWr_, &one, 1);
     (void)r;
   }
 }
@@ -238,9 +260,9 @@ void TinyFskKeyer::close() {
   flush_.store(false);
   busy_.store(false);
   ready_.store(false);
-  if (wakeFd_ >= 0) {
-    ::close(wakeFd_);
-    wakeFd_ = -1;
+  for (int* w : {&wakeRd_, &wakeWr_}) {
+    if (*w >= 0) ::close(*w);
+    *w = -1;
   }
   if (fd_ >= 0) {
     ::close(fd_);
@@ -283,7 +305,7 @@ void TinyFskKeyer::loop() {
     auto until = Clock::now() + Ms(waitMs);
     while (run_.load() && Clock::now() < until) {
       int rem = static_cast<int>(std::chrono::duration_cast<Ms>(until - Clock::now()).count());
-      if (rem > 0) waitEvent(fd_, wakeFd_, std::min(rem, 50));
+      if (rem > 0) waitEvent(fd_, wakeRd_, std::min(rem, 50));
       if (!run_.load()) return std::nullopt;
       if (!get()) return std::nullopt;
       if (rx.size() > scannedLen) {
@@ -327,7 +349,7 @@ void TinyFskKeyer::loop() {
   // The adapter starting up, if opening the port has reset it.
   for (auto until = Clock::now() + Ms(kBootWaitMs); run_.load() && Clock::now() < until;) {
     int rem = static_cast<int>(std::chrono::duration_cast<Ms>(until - Clock::now()).count());
-    if (rem > 0) waitEvent(fd_, wakeFd_, std::min(rem, 50));
+    if (rem > 0) waitEvent(fd_, wakeRd_, std::min(rem, 50));
     if (!run_.load()) break;
     if (!get()) break;
     if (rx.find("cmd:") != std::string::npos) {
@@ -347,8 +369,8 @@ void TinyFskKeyer::loop() {
   Clock::time_point nextFree, endWritten;
   ShiftModel shifts;
   std::string tail;            // the last of what the adapter wrote that was not an echo
-  std::string echoed;
-  std::string txBuf;
+  std::string echoed;          // started since the last onCharsSent
+  std::string txBuf;           // what one pass of the loop writes to the adapter, in one write
   txBuf.reserve(kWindow + 2);
 
   auto startedOne = [&] {
@@ -394,7 +416,7 @@ void TinyFskKeyer::loop() {
       txOpen = ending = false;
       busy_.store(false);
       ready_.store(true);
-      waitEvent(-1, wakeFd_, -1);
+      waitEvent(-1, wakeRd_, -1);
       continue;
     }
 
@@ -407,7 +429,7 @@ void TinyFskKeyer::loop() {
         for (auto until = Clock::now() + Ms(kAbortWaitMs);
              run_.load() && Clock::now() < until && rx.find("cmd:") == std::string::npos;) {
           int rem = static_cast<int>(std::chrono::duration_cast<Ms>(until - Clock::now()).count());
-          if (rem > 0) waitEvent(fd_, wakeFd_, std::min(rem, 20));
+          if (rem > 0) waitEvent(fd_, wakeRd_, std::min(rem, 20));
           if (!get()) break;
         }
       }
@@ -450,7 +472,7 @@ void TinyFskKeyer::loop() {
       if (!want) {
         if (!active_.load()) flush_.store(false);
         busy_.store(false);
-        waitEvent(fd_, wakeFd_, -1);
+        waitEvent(fd_, wakeRd_, -1);
         continue;
       }
       busy_.store(true);
@@ -520,7 +542,7 @@ void TinyFskKeyer::loop() {
       auto diff = std::chrono::duration_cast<Ms>(due - now).count() + 1;
       waitMs = static_cast<int>(std::clamp<long long>(diff, 1, 50));
     }
-    waitEvent(fd_, wakeFd_, waitMs);
+    waitEvent(fd_, wakeRd_, waitMs);
   }
 
   // Closed while transmitting: the adapter must not go on with what it has buffered.

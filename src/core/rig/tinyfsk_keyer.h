@@ -91,10 +91,13 @@ class TinyFskKeyer {
     }
   }
   // Send what is queued, then end the transmission.
+  // The window says so on every tick until the keyer is done, and that must stay: the keyer
+  // forgets the flush once it is idle, and text queued after that waits for the next stop().
+  // Only one that changes something wakes the thread.
   void stop() {
-    flush_.store(true);
-    active_.store(false);
-    wake();
+    bool wasFlushing = flush_.exchange(true);
+    bool wasActive = active_.exchange(false);
+    if (!wasFlushing || wasActive) wake();
   }
   // Drop what has not gone out, in the queue and in the adapter. The adapter can only do
   // that by ending the transmission: it is started again if start() still holds.
@@ -141,11 +144,11 @@ class TinyFskKeyer {
  private:
   static constexpr size_t kMaxQueue = 1 << 14;
   void loop();
-  void wake();
+  void wake();   // the keyer thread out of its wait: something it waits on has changed
   void setError(const std::string& e) { std::lock_guard<std::mutex> lk(mu_); error_ = e; }
 
   int fd_ = -1;
-  int wakeFd_ = -1;
+  int wakeRd_ = -1, wakeWr_ = -1;   // a pipe: wake() writes to it, the keyer thread waits on it
   std::string device_;
   std::thread thread_;
   std::atomic<bool> run_{false};
