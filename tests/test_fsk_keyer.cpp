@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 gtty contributors
 // The FSK keyer's UART method on a pseudo-terminal: the codes written to the port, in
-// order, with LTRS filling the gaps while keying. A pty takes any baud rate and keeps no
-// time, so timing is not covered here, and it has no DTR or RTS for the bit-banged methods.
+// order, with LTRS filling the gaps while keying, and no faster than the UART would send
+// them. A pty takes any baud rate and keeps no time: like a USB adapter it takes all that
+// is written at once, so the keyer has to keep time itself (issue #111). It has no DTR or
+// RTS for the bit-banged methods. An FTDI port, which cannot send the frame, is refused.
 #include <fcntl.h>
 #include <poll.h>
 #include <stdlib.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -64,6 +67,13 @@ int main() {
   CHECK(!none.active());
   none.close();                            // closing what is not open is harmless
 
+  CHECK(FskKeyer::portDriver("/dev/gtty-no-such-port").empty());
+#if defined(__linux__)
+  CHECK(FskKeyer::uartCannotSendBaudot("ftdi_sio"));
+#endif
+  CHECK(!FskKeyer::uartCannotSendBaudot("cp210x"));
+  CHECK(!FskKeyer::uartCannotSendBaudot(""));
+
   int master = posix_openpt(O_RDWR | O_NOCTTY);
   if (master < 0 || grantpt(master) != 0 || unlockpt(master) != 0) {
     std::printf("SKIP: no pseudo-terminal\n");
@@ -74,7 +84,9 @@ int main() {
   {
     FskKeyer k;
     err.clear();
-    if (!k.open(slave, FskKeyer::Method::Uart, RttyParams{}, false, err)) {
+    RttyParams quick;                      // 25 characters a second: the test need not take long
+    quick.baud = 200;
+    if (!k.open(slave, FskKeyer::Method::Uart, quick, false, err)) {
       // A kernel whose ptys refuse the serial settings: nothing to test on.
       std::printf("SKIP: pty does not take the UART settings (%s)\n", err.c_str());
       close(master);
@@ -101,6 +113,32 @@ int main() {
     CHECK(!k.busy());
     { std::lock_guard<std::mutex> lk(mu); CHECK(sent == codes); }
     CHECK(readFor(master, 150).empty());   // diddle off: idle is silence on the line
+
+    // At the rate of the line, though the port takes everything at once: six characters
+    // at 50 baud (160 ms each, the keyer one ahead of the UART) arrive over 640 ms, and
+    // the keyer is busy until the last has been sent, 960 ms after the first went out.
+    // A keyer that goes by the port's queue alone is done in a few milliseconds, and the
+    // transmitter then drops PTT with the text still to come.
+    {
+      using Clock = std::chrono::steady_clock;
+      RttyParams p50;
+      p50.baud = 50;
+      k.setParams(p50);
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));   // the thread takes the new rate
+      const auto ms = [](Clock::duration d) { return std::chrono::duration_cast<std::chrono::milliseconds>(d).count(); };
+      const auto t0 = Clock::now();
+      for (uint8_t c : {0x01, 0x02, 0x03, 0x04, 0x05, 0x06}) CHECK(k.sendCode(c));
+      got = readFor(master, 5000, 6);
+      const auto arrived = ms(Clock::now() - t0);
+      CHECK_EQ(got.size(), size_t{6});
+      CHECK(arrived >= 560);
+      CHECK(k.busy());                     // the last character is still on the line
+      for (int i = 0; i < 1000 && (k.pending() > 0 || k.busy()); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+      CHECK(!k.busy());
+      CHECK(ms(Clock::now() - t0) >= 880);
+      k.setParams(quick);
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
 
     // The upper three bits never reach the port.
     CHECK(k.sendCode(0xe5));
@@ -179,6 +217,38 @@ int main() {
       k.close();
     }
   }
+#if defined(__linux__)
+  // An FTDI port, as sysfs would show it: /sys/class/tty/<name>/device/driver is a link
+  // to the driver. Its UART sends eight data bits when asked for five, and not at 45 baud
+  // (issue #111).
+  {
+    char dir[] = "/tmp/gtty-sysfs-XXXXXX";
+    CHECK(mkdtemp(dir) != nullptr);
+    const std::string root = dir, name = slave.substr(slave.rfind('/') + 1);
+    const std::string cls = root + "/class", tty = cls + "/tty", port = tty + "/" + name, dev = port + "/device";
+    for (const std::string& d : {cls, tty, port, dev}) CHECK_EQ(mkdir(d.c_str(), 0700), 0);
+    CHECK_EQ(symlink("../../../../bus/usb-serial/drivers/ftdi_sio", (dev + "/driver").c_str()), 0);
+    CHECK(FskKeyer::portDriver(slave, root) == "ftdi_sio");
+    CHECK(FskKeyer::portDriver(slave).empty());   // the real sysfs has no driver for a pty
+
+    // The UART method is refused there, with the way out in the message; the others are not.
+    FskKeyer::sysfsRoot() = root;
+    FskKeyer k;
+    err.clear();
+    CHECK(!k.open(slave, FskKeyer::Method::Uart, RttyParams{}, false, err));
+    CHECK(!k.isOpen());
+    CHECK(err.find("FTDI") != std::string::npos);
+    CHECK(err.find("DTR") != std::string::npos);
+    err.clear();
+    CHECK(k.open(slave, FskKeyer::Method::Dtr, RttyParams{}, false, err));
+    CHECK(k.isOpen());
+    k.close();
+    FskKeyer::sysfsRoot() = "/sys";
+    for (const std::string& f : {dev + "/driver"}) unlink(f.c_str());
+    for (const std::string& d : {dev, port, tty, cls, root}) rmdir(d.c_str());
+  }
+#endif
+
   close(master);
   TEST_MAIN_END();
 }
