@@ -62,8 +62,8 @@ bool Transmitter::configure(const TxConfig& cfg, const RttyParams& params, std::
       tinyfsk_->setParams(params_, cfg_.fskInvert);
     } else {
       tinyfsk_ = std::make_unique<TinyFskKeyer>();
-      tinyfsk_->onCharSent = [this](char c) {
-        if (events_) events_->push(TxEchoEvent{std::string(1, c)});
+      tinyfsk_->onCharsSent = [this](const std::string& s) {
+        if (events_) events_->push(TxEchoEvent{s});
       };
       if (!tinyfsk_->open(cfg_.fskDevice, params_, cfg_.fskInvert, err)) {
         tinyfsk_.reset();
@@ -300,6 +300,7 @@ void Transmitter::startTx() {
   if (tuning_) abortTx();
   if (txOn_) {
     stopping_ = false;
+    tinyfskStopped_ = false;
     if (method() == TxConfig::Method::TinyFsk && tinyfsk_) tinyfsk_->start();   // a stop had ended it
     if (audio()) textMod().setIdleMode(TextModulator::Idle::Keepalive);   // a stop had set it to run out
     return;
@@ -310,6 +311,7 @@ void Transmitter::startTx() {
     return;
   }
   stopping_ = false;
+  tinyfskStopped_ = false;
   sentText_ = false;
   cwRequested_ = false;
   cwActive_ = false;
@@ -349,6 +351,7 @@ bool Transmitter::startTune() {
   if (tuning_) return true;
   if (!tinyFskReady()) return false;
   stopping_ = false;
+  tinyfskStopped_ = false;
   sentText_ = false;
   cwRequested_ = false;
   activeTxMode_ = rigTxMode();
@@ -553,7 +556,10 @@ void Transmitter::tick() {
       }
       case TxConfig::Method::TinyFsk: {
         // The adapter ends the transmission itself when its buffer has run out, and says so.
-        if (tinyfsk_) tinyfsk_->stop();
+        if (tinyfsk_ && !tinyfskStopped_) {
+          tinyfsk_->stop();
+          tinyfskStopped_ = true;
+        }
         done = !tinyfsk_ || (tinyfsk_->pending() == 0 && !tinyfsk_->busy());
         break;
       }

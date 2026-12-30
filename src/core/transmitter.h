@@ -159,6 +159,7 @@ class Transmitter : private TxSource {
   CwTone cw_;
   FskKeyer keyer_;
   std::unique_ptr<TinyFskKeyer> tinyfsk_;   // the TinyFSK method's adapter, while its port is open
+  bool tinyfskStopped_ = false;
   std::string wrapLines(const std::string& text);
   int txColumn_ = 0;   // characters sent on the line so far, for wrapColumn
   BaudotEncoder encoder_;
