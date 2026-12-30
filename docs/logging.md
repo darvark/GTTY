@@ -9,7 +9,7 @@ gtty keeps an SQLite logbook, checks for dupes, exports ADIF and Cabrillo, highl
 
 ## The log row
 
-The log row sits below the macro buttons: **Call**, **RST S**, **RST R**, **Exch rcvd**, **Name**, **Serial**, then the DUPE flag, an info label, the QSO count and the **Log QSO** and **Clear** buttons. See [The main window](main-window.md#log-row).
+The log row sits below the macro buttons: **Call**, **RST S**, **RST R**, **Exch rcvd**, **Name**, **Serial**, then the DUPE flag, an info label, the QSO count and the **Log QSO**, **Clear** and **Logbook** buttons. See [The main window](main-window.md#log-row).
 
 Fields are filled by:
 
@@ -27,7 +27,7 @@ The logbook lives at `~/.local/share/gtty/logbook.sqlite` by default; the path i
 
 ## The logbook window
 
-*Menu → Logbook…* opens the logbook in a window of its own, which stays open beside the main window and shows each QSO as it is logged. The newest QSOs are on top; click a column's heading to sort by it. The window shows the 2000 most recent QSOs, or the 2000 most recent that match the search.
+The **Logbook** button in the log row, or *Menu → Logbook…*, opens the logbook in a window of its own, which stays open beside the main window and shows each QSO as it is logged. The newest QSOs are on top; click a column's heading to sort by it. The window shows the 2000 most recent QSOs, or the 2000 most recent that match the search.
 
 - **Search**: type part of a callsign, band, mode, contest, grid, name, QTH, received exchange or comment.
 - **Correct a QSO**: select its row, change the fields below the list, and press **Save** or Enter. The time must be written `YYYY-MM-DD HH:MM:SS`, in UTC. A QSO logged in the main window while you are typing does not disturb what you have typed.
