@@ -201,6 +201,23 @@ int main() {
     CHECK(again.open(db, err));
     CHECK_EQ(again.count(), 2);
     CHECK(again.isDupe("K1ABC", "40m", "RTTY"));
+
+    // search, update, remove
+    auto all = again.search("", 100);
+    CHECK_EQ(all.size(), size_t{2});
+    auto found = again.search("w1aw", 100);
+    CHECK_EQ(found.size(), size_t{1});
+    Qso edited = found[0];
+    edited.name = "Hiram Percy";
+    edited.rstRcvd = "599";
+    CHECK(again.update(edited, err));
+    auto afterEdit = again.find("W1AW");
+    CHECK_EQ(afterEdit.size(), size_t{1});
+    CHECK_EQ(afterEdit[0].name, std::string("Hiram Percy"));
+    CHECK_EQ(afterEdit[0].rstRcvd, std::string("599"));
+    CHECK(again.remove(edited.id, err));
+    CHECK_EQ(again.count(), 1);
+    CHECK(again.find("W1AW").empty());
   }
   // nowUtc: "YYYY-MM-DD HH:MM:SS"
   {

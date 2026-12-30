@@ -13,6 +13,7 @@ add_executable(gtty
   main_window_rpc.cpp
   main_window_gridtracker.cpp
   main_window_upload.cpp
+  log_dialog.cpp
   prefs_dialog.cpp
 )
 target_link_libraries(gtty PRIVATE gttycore PkgConfig::GTK4 PkgConfig::ADW)

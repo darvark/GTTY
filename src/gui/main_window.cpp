@@ -3,6 +3,7 @@
 // MainWindow: construction, the tick and its events, settings and profiles, the receive panes' text.
 #include "main_window_impl.h"
 #include "gtty_authors.h"
+#include "log_dialog.h"
 
 namespace gtty {
 
@@ -30,6 +31,7 @@ MainWindow::MainWindow(AdwApplication* app)
   loadCountryFile();
   log_.setContest(settings_.contestId, settings_.contestSince);
   updateQsoCount();
+  refreshLogDialog(logWindow_);
 
   openRadioDecoder();   // before the keyer and the PTT port: see RigDecodePort
   openAudio();
@@ -952,6 +954,7 @@ void MainWindow::onAction(GSimpleAction* a, GVariant*, gpointer p) {
   else if (name == "clear-rx") self->clearRx();
   else if (name == "clear-text") self->clearText();
   else if (name == "clear-notches") self->clearNotches();
+  else if (name == "logbook") self->openLogDialog();
   else if (name == "export-adif") self->exportAdif();
   else if (name == "export-cabrillo") self->exportCabrillo();
   else if (name == "upload-log") self->uploadPending();
@@ -995,6 +998,7 @@ void MainWindow::applySettings() {
   // The contest decides what a dupe is and which QSOs the count names.
   log_.setContest(settings_.contestId, settings_.contestSince);
   updateQsoCount();
+  refreshLogDialog(logWindow_);
   updateDupe();
   bandMapDirty_ = true;
   if (!settings_.scpPath.empty()) scp_.load(settings_.scpPath, err);

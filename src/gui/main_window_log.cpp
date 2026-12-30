@@ -2,6 +2,7 @@
 // Copyright (C) 2026 gtty contributors
 // MainWindow: the log row, picking words from the receive panes, callbook lookup, ADIF export.
 #include "main_window_impl.h"
+#include "log_dialog.h"
 #include "rx_word.h"
 
 namespace gtty {
@@ -248,6 +249,7 @@ void MainWindow::logQso() {
   std::string err;
   if (!log_.add(q, err)) { toast("Log failed: " + err); return; }
   updateQsoCount();   // the score with this QSO in it, which the N1MM packet reports
+  refreshLogDialog(logWindow_);
   gtReportQso(q);
   fllogReportQso(q);
   xlogReportQso(q);
@@ -344,6 +346,25 @@ void MainWindow::clearQsoFields() {
   gtk_editable_set_text(GTK_EDITABLE(rstSEntry_), "599");
   gtk_editable_set_text(GTK_EDITABLE(exchEntry_), "");
   gtk_editable_set_text(GTK_EDITABLE(nameEntry_), "");
+}
+
+void MainWindow::openLogDialog() {
+  if (!log_.isOpen()) {
+    toast("Logbook is not open");
+    return;
+  }
+  if (logWindow_) {
+    gtk_window_present(GTK_WINDOW(logWindow_));
+    return;
+  }
+  logWindow_ = showLogDialog(window_, log_, [this] {
+    updateQsoCount();
+    updateDupe();
+    bandMapDirty_ = true;
+  });
+  g_signal_connect(logWindow_, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer p) {
+    static_cast<MainWindow*>(p)->logWindow_ = nullptr;
+  }), this);
 }
 
 void MainWindow::exportAdif() {

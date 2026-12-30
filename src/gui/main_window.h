@@ -172,6 +172,7 @@ class MainWindow {
   mutable std::chrono::steady_clock::time_point lastNot1mmSent_{};
   void sendKeyToNot1mm(const std::string& keyName) const;
   void applyOtherShift();                                          // menu item: rewrite the word in the pane
+  void openLogDialog();
   void exportAdif();
   void exportCabrillo();
   static void onCabrilloSaved(GObject* src, GAsyncResult* res, gpointer p);
@@ -365,6 +366,7 @@ class MainWindow {
 
   // widgets
   GtkWidget* window_ = nullptr;
+  GtkWidget* logWindow_ = nullptr;
   AdwToastOverlay* toasts_ = nullptr;
   GtkWidget* audioBanner_ = nullptr;         // persistent "audio not working" notice above the content
   // The input being watched by checkInputHealth: when it opened (0 = not watching), its name

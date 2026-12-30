@@ -40,7 +40,10 @@ class Logbook {
   bool isOpen() const { return db_ != nullptr; }
 
   bool add(Qso& q, std::string& err);  // fills q.id
+  bool update(const Qso& q, std::string& err);
+  bool remove(int64_t qsoId, std::string& err);
   std::vector<Qso> recent(int limit) const;
+  std::vector<Qso> search(const std::string& query, int limit = 500) const;
   std::vector<Qso> find(const std::string& call) const;
   // Worked before on this band and in this mode. In a contest (setContest) only that
   // contest's QSOs count, and the mode does not: a station is worked once a band.

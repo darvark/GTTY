@@ -282,4 +282,84 @@ int Logbook::countNotUploaded(const std::string& service) const {
   return n;
 }
 
+bool Logbook::update(const Qso& q, std::string& err) {
+  if (!db_) { err = "logbook not open"; return false; }
+  if (q.id <= 0) { err = "invalid QSO id"; return false; }
+  sqlite3_stmt* st = nullptr;
+  const char* sql =
+      "UPDATE qsos SET time_utc=?, call=?, band=?, mode=?, freq_hz=?, rst_sent=?, rst_rcvd=?,"
+      " exch_sent=?, exch_rcvd=?, name=?, qth=?, grid=?, comment=?, contest=? WHERE id=?";
+  if (sqlite3_prepare_v2(db_, sql, -1, &st, nullptr) != SQLITE_OK) { err = sqlite3_errmsg(db_); return false; }
+  int i = 1;
+  auto bind = [&](const std::string& s) { sqlite3_bind_text(st, i++, s.c_str(), -1, SQLITE_TRANSIENT); };
+  bind(q.timeUtc); bind(q.call); bind(q.band); bind(q.mode);
+  sqlite3_bind_double(st, i++, q.freqHz);
+  bind(q.rstSent); bind(q.rstRcvd); bind(q.exchSent); bind(q.exchRcvd);
+  bind(q.name); bind(q.qth); bind(q.grid); bind(q.comment); bind(q.contest);
+  sqlite3_bind_int64(st, i++, q.id);
+  const bool ok = sqlite3_step(st) == SQLITE_DONE;
+  if (!ok) err = sqlite3_errmsg(db_);
+  sqlite3_finalize(st);
+  return ok && sqlite3_changes(db_) > 0;
+}
+
+bool Logbook::remove(int64_t qsoId, std::string& err) {
+  if (!db_) { err = "logbook not open"; return false; }
+  if (qsoId <= 0) { err = "invalid QSO id"; return false; }
+  sqlite3_stmt* up = nullptr;
+  if (sqlite3_prepare_v2(db_, "DELETE FROM uploads WHERE qso_id=?", -1, &up, nullptr) == SQLITE_OK) {
+    sqlite3_bind_int64(up, 1, qsoId);
+    sqlite3_step(up);
+    sqlite3_finalize(up);
+  }
+  sqlite3_stmt* st = nullptr;
+  if (sqlite3_prepare_v2(db_, "DELETE FROM qsos WHERE id=?", -1, &st, nullptr) != SQLITE_OK) {
+    err = sqlite3_errmsg(db_);
+    return false;
+  }
+  sqlite3_bind_int64(st, 1, qsoId);
+  const bool ok = sqlite3_step(st) == SQLITE_DONE;
+  if (!ok) err = sqlite3_errmsg(db_);
+  sqlite3_finalize(st);
+  return ok && sqlite3_changes(db_) > 0;
+}
+
+std::vector<Qso> Logbook::search(const std::string& query, int limit) const {
+  std::vector<Qso> v;
+  if (!db_) return v;
+  if (query.empty()) {
+    const std::string sql = std::string(kSelect) + " ORDER BY time_utc DESC, id DESC LIMIT ?";
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(db_, sql.c_str(), -1, &st, nullptr) != SQLITE_OK) return v;
+    sqlite3_bind_int(st, 1, limit);
+    while (sqlite3_step(st) == SQLITE_ROW) v.push_back(rowToQso(st));
+    sqlite3_finalize(st);
+    return v;
+  }
+  std::string pat = "%";
+  for (char c : query) {
+    if (c == '%' || c == '_' || c == '\\') pat.push_back('\\');
+    pat.push_back(c);
+  }
+  pat.push_back('%');
+  const std::string sql = std::string(kSelect) +
+      " WHERE (call LIKE ?1 ESCAPE '\\' COLLATE NOCASE"
+      " OR band LIKE ?1 ESCAPE '\\' COLLATE NOCASE"
+      " OR mode LIKE ?1 ESCAPE '\\' COLLATE NOCASE"
+      " OR contest LIKE ?1 ESCAPE '\\' COLLATE NOCASE"
+      " OR grid LIKE ?1 ESCAPE '\\' COLLATE NOCASE"
+      " OR name LIKE ?1 ESCAPE '\\' COLLATE NOCASE"
+      " OR qth LIKE ?1 ESCAPE '\\' COLLATE NOCASE"
+      " OR exch_rcvd LIKE ?1 ESCAPE '\\' COLLATE NOCASE"
+      " OR comment LIKE ?1 ESCAPE '\\' COLLATE NOCASE)"
+      " ORDER BY time_utc DESC, id DESC LIMIT ?2";
+  sqlite3_stmt* st = nullptr;
+  if (sqlite3_prepare_v2(db_, sql.c_str(), -1, &st, nullptr) != SQLITE_OK) return v;
+  sqlite3_bind_text(st, 1, pat.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_int(st, 2, limit);
+  while (sqlite3_step(st) == SQLITE_ROW) v.push_back(rowToQso(st));
+  sqlite3_finalize(st);
+  return v;
+}
+
 }  // namespace gtty
