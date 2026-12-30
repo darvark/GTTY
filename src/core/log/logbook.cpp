@@ -35,6 +35,8 @@ bool Logbook::open(const std::string& path, std::string& err) {
   if (sqlite3_exec(db_, ddl, nullptr, nullptr, &msg) != SQLITE_OK) {
     err = msg ? msg : "ddl failed";
     sqlite3_free(msg);
+    sqlite3_close(db_);   // a file that is not a logbook is not kept open
+    db_ = nullptr;
     return false;
   }
   // A logbook from before there were contests has no column for one.
@@ -300,28 +302,42 @@ bool Logbook::update(const Qso& q, std::string& err) {
   const bool ok = sqlite3_step(st) == SQLITE_DONE;
   if (!ok) err = sqlite3_errmsg(db_);
   sqlite3_finalize(st);
-  return ok && sqlite3_changes(db_) > 0;
+  if (ok && sqlite3_changes(db_) == 0) { err = "no such QSO"; return false; }
+  return ok;
 }
 
 bool Logbook::remove(int64_t qsoId, std::string& err) {
   if (!db_) { err = "logbook not open"; return false; }
   if (qsoId <= 0) { err = "invalid QSO id"; return false; }
-  sqlite3_stmt* up = nullptr;
-  if (sqlite3_prepare_v2(db_, "DELETE FROM uploads WHERE qso_id=?", -1, &up, nullptr) == SQLITE_OK) {
-    sqlite3_bind_int64(up, 1, qsoId);
-    sqlite3_step(up);
-    sqlite3_finalize(up);
-  }
-  sqlite3_stmt* st = nullptr;
-  if (sqlite3_prepare_v2(db_, "DELETE FROM qsos WHERE id=?", -1, &st, nullptr) != SQLITE_OK) {
-    err = sqlite3_errmsg(db_);
-    return false;
-  }
-  sqlite3_bind_int64(st, 1, qsoId);
-  const bool ok = sqlite3_step(st) == SQLITE_DONE;
-  if (!ok) err = sqlite3_errmsg(db_);
-  sqlite3_finalize(st);
-  return ok && sqlite3_changes(db_) > 0;
+  // One DELETE; false with `err` set when it fails. `changed`: rows it removed.
+  auto del = [&](const char* sql, int& changed) {
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(db_, sql, -1, &st, nullptr) != SQLITE_OK) { err = sqlite3_errmsg(db_); return false; }
+    sqlite3_bind_int64(st, 1, qsoId);
+    const bool ok = sqlite3_step(st) == SQLITE_DONE;
+    if (!ok) err = sqlite3_errmsg(db_);
+    sqlite3_finalize(st);
+    changed = ok ? sqlite3_changes(db_) : 0;
+    return ok;
+  };
+  // Together: a QSO that stays must keep its uploads, or it would be sent again.
+  if (sqlite3_exec(db_, "BEGIN", nullptr, nullptr, nullptr) != SQLITE_OK) { err = sqlite3_errmsg(db_); return false; }
+  int uploads = 0, qsos = 0;
+  bool ok = del("DELETE FROM uploads WHERE qso_id=?", uploads) && del("DELETE FROM qsos WHERE id=?", qsos);
+  if (ok && qsos == 0) { err = "no such QSO"; ok = false; }
+  if (ok && sqlite3_exec(db_, "COMMIT", nullptr, nullptr, nullptr) != SQLITE_OK) { err = sqlite3_errmsg(db_); ok = false; }
+  if (!ok) sqlite3_exec(db_, "ROLLBACK", nullptr, nullptr, nullptr);
+  return ok;
+}
+
+bool Logbook::isTimeUtc(const std::string& s) {
+  static const char form[] = "dddd-dd-dd dd:dd:dd";
+  if (s.size() != sizeof form - 1) return false;
+  for (size_t i = 0; i < s.size(); ++i)
+    if (form[i] == 'd' ? s[i] < '0' || s[i] > '9' : s[i] != form[i]) return false;
+  auto num = [&](size_t at) { return (s[at] - '0') * 10 + (s[at + 1] - '0'); };
+  const int month = num(5), day = num(8);
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31 && num(11) <= 23 && num(14) <= 59 && num(17) <= 59;
 }
 
 std::vector<Qso> Logbook::search(const std::string& query, int limit) const {

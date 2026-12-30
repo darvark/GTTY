@@ -25,6 +25,24 @@ Fields are filled by:
 
 The logbook lives at `~/.local/share/gtty/logbook.sqlite` by default; the path is set under *Preferences → Station → Logbook database*. The count of QSOs appears next to the Log QSO button.
 
+## The logbook window
+
+*Menu → Logbook…* opens the logbook in a window of its own, which stays open beside the main window and shows each QSO as it is logged. The newest QSOs are on top; click a column's heading to sort by it. The window shows the 2000 most recent QSOs, or the 2000 most recent that match the search.
+
+- **Search**: type part of a callsign, band, mode, contest, grid, name, QTH, received exchange or comment.
+- **Correct a QSO**: select its row, change the fields below the list, and press **Save** or Enter. The time must be written `YYYY-MM-DD HH:MM:SS`, in UTC. A QSO logged in the main window while you are typing does not disturb what you have typed.
+- **Delete a QSO**: select its row and press **Delete**; gtty asks first. A deleted QSO cannot be brought back.
+- **Open…** changes to another logbook file, and **New…** starts an empty one, for example one per contest. The window's title names the file in use. The choice is saved as *Preferences → Station → Logbook database*. A file chosen under **New…** that exists already is opened with the QSOs in it; it is never emptied.
+
+The QSO count, the contest score, the DUPE flag and the band map's colors follow a correction, a deletion or a change of logbook at once.
+
+Two things a correction does not do:
+
+- **Other programs are not told.** GridTracker, a logbook server, Xlog and the N1MM Logger+ broadcasts got the QSO as it was first logged. Correct or delete it there as well.
+- **Online logbooks are not sent the QSO again.** A QSO that LoTW, QRZ.com, Wavelog or World Radio League already has stays marked as uploaded; correct it on the service as well. A QSO that had not been uploaded yet goes out as corrected.
+
+If you change the logbook file while an upload is running, the upload finishes, but gtty does not note its QSOs as uploaded: the next *Upload QSOs…* with that logbook open offers them again, and the services answer that they have them.
+
 ## Dupe check and worked-before
 
 As soon as a callsign is in the Call field, **DUPE** appears in red if that call is already in the log on the current band in the mode in use; in a [contest](#contests-and-the-cabrillo-log), if it was worked in that contest on the current band. The same check colors rows in the band map and the Skimmer list: dupes are dimmed, calls never worked are in the accent color.

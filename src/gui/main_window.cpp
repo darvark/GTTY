@@ -31,7 +31,6 @@ MainWindow::MainWindow(AdwApplication* app)
   loadCountryFile();
   log_.setContest(settings_.contestId, settings_.contestSince);
   updateQsoCount();
-  refreshLogDialog(logWindow_, openLogPath_);
 
   openRadioDecoder();   // before the keyer and the PTT port: see RigDecodePort
   openAudio();
@@ -991,6 +990,7 @@ void MainWindow::applySettings() {
   if (settings_.logDbPath != openLogPath_) {
     log_.close();
     openLogPath_.clear();
+    uploadsOut_.clear();   // answers still to come are about the other logbook's QSOs
     if (log_.open(settings_.logDbPath, err)) openLogPath_ = settings_.logDbPath;
     else toast("Logbook: " + err);
   }
@@ -1268,6 +1268,7 @@ void MainWindow::sessionWrite(const std::string& text, bool tx) {
 gboolean MainWindow::onCloseRequest(GtkWindow*, gpointer p) {
   auto* self = static_cast<MainWindow*>(p);
   self->scope_.closeDetached();
+  if (self->logWindow_) gtk_window_destroy(GTK_WINDOW(self->logWindow_));   // its "destroy" clears logWindow_
   self->settings_.save();
   self->tx_.abortTx();
   // The window and its widgets are destroyed when this returns, but the main loop keeps

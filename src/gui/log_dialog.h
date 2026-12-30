@@ -17,7 +17,9 @@ GtkWidget* showLogDialog(GtkWidget* parent, Logbook& log, const std::string& dbP
                          std::function<void()> onChanged,
                          std::function<void(const std::string&)> onSwitchLogbook);
 
-// Reloads the QSO list and updates the displayed logbook path in an open logbook window.
+// Reloads the QSO list of an open logbook window (`win` may be null: there is none).
+// `dbPath` is the logbook now open, if it may be another than before. A QSO the operator
+// is typing over stays as typed, unless the logbook is another.
 void refreshLogDialog(GtkWidget* win, const std::string& dbPath = "");
 
 }  // namespace gtty

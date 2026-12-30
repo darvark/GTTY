@@ -93,7 +93,27 @@ struct LogDialogState {
   GtkWidget* commentEntry = nullptr;
 
   int64_t selectedId = 0;
+  Qso loaded;               // the QSO in the editor as the logbook has it
+  bool filling = false;     // the editor is being filled, not typed in
+  bool dirty = false;       // typed in since it was filled
+  bool reloading = false;   // the list is being read again: the selection changing is not the operator's doing
+  // Ends a file chooser that is still open when the window goes: its answer would come
+  // to a state that is no longer there.
+  GCancellable* cancel = g_cancellable_new();
+
+  ~LogDialogState() {
+    g_cancellable_cancel(cancel);
+    g_object_unref(cancel);
+  }
 };
+
+// The frequency as the list and the editor show it, in kHz.
+std::string freqText(double hz) {
+  if (hz <= 0) return "";
+  char buf[32];
+  std::snprintf(buf, sizeof buf, "%.2f", hz / 1000.0);
+  return buf;
+}
 
 std::string upperStr(std::string s) {
   for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
@@ -120,6 +140,12 @@ void setEditorSensitive(LogDialogState* st, bool on) {
 }
 
 void populateEditor(LogDialogState* st, const Qso* q) {
+  struct Filling {
+    LogDialogState* st;
+    explicit Filling(LogDialogState* s) : st(s) { st->filling = true; }
+    ~Filling() { st->filling = false; st->dirty = false; }
+  } filling(st);
+  st->loaded = q ? *q : Qso{};
   if (!q) {
     st->selectedId = 0;
     setEditorSensitive(st, false);
@@ -135,10 +161,7 @@ void populateEditor(LogDialogState* st, const Qso* q) {
   setEditorSensitive(st, true);
   setEntryText(st->timeEntry, q->timeUtc);
   setEntryText(st->callEntry, q->call);
-  char fbuf[32];
-  if (q->freqHz > 0) std::snprintf(fbuf, sizeof fbuf, "%.2f", q->freqHz / 1000.0);
-  else fbuf[0] = '\0';
-  setEntryText(st->freqEntry, fbuf);
+  setEntryText(st->freqEntry, freqText(q->freqHz));
   setEntryText(st->bandEntry, q->band);
   setEntryText(st->modeEntry, q->mode);
   setEntryText(st->rstSEntry, q->rstSent);
@@ -156,12 +179,7 @@ std::string cellText(const Qso& q, Col col) {
   switch (col) {
     case Col::Time: return q.timeUtc;
     case Col::Call: return q.call;
-    case Col::Freq: {
-      if (q.freqHz <= 0) return "";
-      char buf[32];
-      std::snprintf(buf, sizeof buf, "%.2f", q.freqHz / 1000.0);
-      return buf;
-    }
+    case Col::Freq: return freqText(q.freqHz);
     case Col::Band: return q.band;
     case Col::Mode: return q.mode;
     case Col::RstS: return q.rstSent;
@@ -214,6 +232,9 @@ void reloadList(LogDialogState* st) {
   gtk_label_set_text(GTK_LABEL(st->countLabel), countBuf);
 
   const int64_t wantId = st->selectedId;
+  // A QSO logged in the main window reads the list again; what is being typed here stays.
+  const bool keepEdits = st->dirty && wantId > 0;
+  st->reloading = true;
   g_list_store_remove_all(st->store);
   for (const Qso& q : rows) {
     GttyQsoRow* item = gtty_qso_row_new(q);
@@ -235,8 +256,12 @@ void reloadList(LogDialogState* st) {
       }
     }
   }
-  if (selectIdx == GTK_INVALID_LIST_POSITION && n > 0) selectIdx = 0;
+  if (selectIdx == GTK_INVALID_LIST_POSITION && n > 0 && !keepEdits) selectIdx = 0;
   gtk_single_selection_set_selected(st->selection, selectIdx);
+  st->reloading = false;
+  // The QSO being edited may not be among the rows any more (the search, the row limit):
+  // no row is selected then, and Save still goes to it by its id.
+  if (keepEdits) return;
   if (selectIdx != GTK_INVALID_LIST_POSITION) {
     auto* item = GTTY_QSO_ROW(g_list_model_get_item(sorted, selectIdx));
     populateEditor(st, &item->qso);
@@ -248,6 +273,7 @@ void reloadList(LogDialogState* st) {
 
 void onSelectionChanged(GObject*, GParamSpec*, gpointer p) {
   auto* st = static_cast<LogDialogState*>(p);
+  if (st->reloading) return;
   gpointer obj = gtk_single_selection_get_selected_item(st->selection);
   if (!obj) {
     populateEditor(st, nullptr);
@@ -261,12 +287,13 @@ void onSaveClicked(GtkButton*, gpointer p) {
   auto* st = static_cast<LogDialogState*>(p);
   if (st->selectedId <= 0) return;
 
-  Qso q;
+  Qso q = st->loaded;
   q.id = st->selectedId;
   q.timeUtc = entryText(st->timeEntry);
   q.call = upperStr(entryText(st->callEntry));
+  // The editor shows the frequency to 10 Hz: one that was not typed over is kept as logged.
   const std::string freqStr = entryText(st->freqEntry);
-  q.freqHz = freqStr.empty() ? 0.0 : std::atof(freqStr.c_str()) * 1000.0;
+  if (freqStr != freqText(st->loaded.freqHz)) q.freqHz = freqStr.empty() ? 0.0 : std::atof(freqStr.c_str()) * 1000.0;
   q.band = entryText(st->bandEntry);
   q.mode = upperStr(entryText(st->modeEntry));
   q.rstSent = entryText(st->rstSEntry);
@@ -283,12 +310,18 @@ void onSaveClicked(GtkButton*, gpointer p) {
     gtk_label_set_text(GTK_LABEL(st->statusLabel), "UTC Time and Callsign are required.");
     return;
   }
+  // The exports, the uploads and the contest's start date all read the time by its form.
+  if (!Logbook::isTimeUtc(q.timeUtc)) {
+    gtk_label_set_text(GTK_LABEL(st->statusLabel), "UTC must be written YYYY-MM-DD HH:MM:SS.");
+    return;
+  }
   std::string err;
   if (!st->log->update(q, err)) {
     gtk_label_set_text(GTK_LABEL(st->statusLabel), ("Save failed: " + err).c_str());
     return;
   }
   gtk_label_set_text(GTK_LABEL(st->statusLabel), ("Saved " + q.call).c_str());
+  st->dirty = false;
   reloadList(st);
   if (st->onChanged) st->onChanged();
 }
@@ -296,8 +329,9 @@ void onSaveClicked(GtkButton*, gpointer p) {
 void onDeleteClicked(GtkButton*, gpointer p) {
   auto* st = static_cast<LogDialogState*>(p);
   if (st->selectedId <= 0) return;
-  const std::string call = upperStr(entryText(st->callEntry));
-  const std::string time = entryText(st->timeEntry);
+  // The QSO as the logbook has it, not as the editor may have been typed over.
+  const std::string call = st->loaded.call;
+  const std::string time = st->loaded.timeUtc;
   AdwDialog* alert = adw_alert_dialog_new(
       ("Delete QSO with " + (call.empty() ? std::string("station") : call) + "?").c_str(),
       ("This permanently removes the QSO logged at " + time + " UTC from the logbook.").c_str());
@@ -305,19 +339,27 @@ void onDeleteClicked(GtkButton*, gpointer p) {
   adw_alert_dialog_set_response_appearance(ADW_ALERT_DIALOG(alert), "delete", ADW_RESPONSE_DESTRUCTIVE);
   adw_alert_dialog_set_default_response(ADW_ALERT_DIALOG(alert), "cancel");
   adw_alert_dialog_set_close_response(ADW_ALERT_DIALOG(alert), "cancel");
-  g_signal_connect(alert, "response", G_CALLBACK(+[](AdwAlertDialog*, const char* resp, gpointer data) {
+  // The QSO the question names: the list can be read again, and another row selected,
+  // while the question is open.
+  struct Ctx { LogDialogState* st; int64_t id; };
+  auto* ctx = new Ctx{st, st->selectedId};
+  g_signal_connect_data(alert, "response", G_CALLBACK(+[](AdwAlertDialog*, const char* resp, gpointer data) {
     if (std::string(resp) != "delete") return;
-    auto* s = static_cast<LogDialogState*>(data);
+    auto* c = static_cast<Ctx*>(data);
+    LogDialogState* s = c->st;
     std::string err;
-    if (!s->log->remove(s->selectedId, err)) {
+    if (!s->log->remove(c->id, err)) {
       gtk_label_set_text(GTK_LABEL(s->statusLabel), ("Delete failed: " + err).c_str());
       return;
     }
-    s->selectedId = 0;
-    gtk_label_set_text(GTK_LABEL(s->statusLabel), "QSO deleted");
+    if (s->selectedId == c->id) {
+      s->selectedId = 0;
+      s->dirty = false;
+    }
     reloadList(s);
+    gtk_label_set_text(GTK_LABEL(s->statusLabel), "QSO deleted");
     if (s->onChanged) s->onChanged();
-  }), st);
+  }), ctx, [](gpointer p, GClosure*) { delete static_cast<Ctx*>(p); }, static_cast<GConnectFlags>(0));
   adw_dialog_present(alert, st->window);
 }
 
@@ -372,6 +414,10 @@ GtkWidget* addCompactField(GtkGrid* grid, int col, int row, const char* label,
   g_signal_connect(entry, "activate", G_CALLBACK(+[](GtkEntry*, gpointer p) {
     onSaveClicked(nullptr, p);
   }), st);
+  g_signal_connect(entry, "changed", G_CALLBACK(+[](GtkEditable*, gpointer p) {
+    auto* s = static_cast<LogDialogState*>(p);
+    if (!s->filling) s->dirty = true;
+  }), st);
   gtk_grid_attach(grid, entry, col * 2 + 1, row, colSpan, 1);
   return entry;
 }
@@ -400,11 +446,11 @@ void onOpenLogbookClicked(GtkButton*, gpointer p) {
   GtkFileDialog* d = gtk_file_dialog_new();
   gtk_file_dialog_set_title(d, "Open Logbook");
   setInitialFolder(d, st->dbPath);
-  gtk_file_dialog_open(d, GTK_WINDOW(st->window), nullptr, +[](GObject* src, GAsyncResult* res, gpointer data) {
-    auto* s = static_cast<LogDialogState*>(data);
+  gtk_file_dialog_open(d, GTK_WINDOW(st->window), st->cancel, +[](GObject* src, GAsyncResult* res, gpointer data) {
     GError* err = nullptr;
     GFile* f = gtk_file_dialog_open_finish(GTK_FILE_DIALOG(src), res, &err);
-    if (!f) { if (err) g_error_free(err); return; }
+    if (!f) { if (err) g_error_free(err); return; }   // cancelled: `data` may be gone
+    auto* s = static_cast<LogDialogState*>(data);
     gchar* path = g_file_get_path(f);
     if (path && s->onSwitchLogbook) s->onSwitchLogbook(path);
     g_free(path);
@@ -418,13 +464,17 @@ void onNewLogbookClicked(GtkButton*, gpointer p) {
   gtk_file_dialog_set_title(d, "New Logbook");
   setInitialFolder(d, st->dbPath);
   gtk_file_dialog_set_initial_name(d, "contest.sqlite");
-  gtk_file_dialog_save(d, GTK_WINDOW(st->window), nullptr, +[](GObject* src, GAsyncResult* res, gpointer data) {
-    auto* s = static_cast<LogDialogState*>(data);
+  gtk_file_dialog_save(d, GTK_WINDOW(st->window), st->cancel, +[](GObject* src, GAsyncResult* res, gpointer data) {
     GError* err = nullptr;
     GFile* f = gtk_file_dialog_save_finish(GTK_FILE_DIALOG(src), res, &err);
-    if (!f) { if (err) g_error_free(err); return; }
+    if (!f) { if (err) g_error_free(err); return; }   // cancelled: `data` may be gone
+    auto* s = static_cast<LogDialogState*>(data);
     gchar* path = g_file_get_path(f);
+    // A file that is there already is a logbook somebody kept: it is opened, never emptied.
+    const bool existed = g_file_query_exists(f, nullptr);
     if (path && s->onSwitchLogbook) s->onSwitchLogbook(path);
+    if (path && existed && s->dbPath == path)
+      gtk_label_set_text(GTK_LABEL(s->statusLabel), "That logbook was there already: opened with the QSOs in it.");
     g_free(path);
     g_object_unref(f);
   }, st);
@@ -446,6 +496,8 @@ GtkWidget* showLogDialog(GtkWidget* parent, Logbook& log, const std::string& dbP
   updateTitle(st);
   gtk_window_set_default_size(GTK_WINDOW(win), 1040, 620);
   if (parent) gtk_window_set_transient_for(GTK_WINDOW(win), GTK_WINDOW(parent));
+  // It shows the main window's logbook and calls back into it: it does not outlive it.
+  gtk_window_set_destroy_with_parent(GTK_WINDOW(win), TRUE);
   g_object_set_data_full(G_OBJECT(win), "log-dialog-state", st, +[](gpointer p) {
     delete static_cast<LogDialogState*>(p);
   });
@@ -575,9 +627,11 @@ void refreshLogDialog(GtkWidget* win, const std::string& dbPath) {
   if (!win) return;
   auto* st = static_cast<LogDialogState*>(g_object_get_data(G_OBJECT(win), "log-dialog-state"));
   if (!st) return;
-  if (!dbPath.empty()) {
+  // Another logbook: the QSO in the editor is not in it, whatever was typed there.
+  if (!dbPath.empty() && dbPath != st->dbPath) {
     st->dbPath = dbPath;
     st->selectedId = 0;
+    st->dirty = false;
     updateTitle(st);
   }
   reloadList(st);

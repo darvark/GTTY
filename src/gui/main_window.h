@@ -10,6 +10,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <chrono>
 #include <string>
 #include <thread>
@@ -483,6 +484,10 @@ class MainWindow {
   LogUploader uploader_;
   struct UploadTally { int sent = 0, had = 0, failed = 0; std::string problem; };
   UploadTally uploadTally_[std::size(kUploadServices)];                // per service, since the queue last ran empty
+  // QSOs given to the uploader and not answered for, by service and id, in the logbook now
+  // open. An answer for anything else is not noted: ids start at 1 in every logbook, and
+  // one that came after the logbook was changed would mark another QSO as uploaded.
+  std::set<std::pair<int, int64_t>> uploadsOut_;
   bool uploadBusy_ = false;                   // a run asked for from the menu is still going
   unsigned uploadWarned_ = 0;                 // services said once to be not set up (bit per service)
   RecordForwarder xlog_{xlogSend};

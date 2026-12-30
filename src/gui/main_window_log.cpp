@@ -354,12 +354,13 @@ void MainWindow::switchLogbook(const std::string& path) {
   std::string err;
   if (!log_.open(path, err)) {
     toast("Logbook: " + err);
-    if (!openLogPath_.empty()) {
-      std::string dummy;
-      log_.open(openLogPath_, dummy);
-    }
+    // Back to the one that was open, which is still the one the settings name.
+    std::string dummy;
+    if (!openLogPath_.empty() && !log_.open(openLogPath_, dummy)) openLogPath_.clear();
+    refreshLogDialog(logWindow_);
     return;
   }
+  uploadsOut_.clear();   // answers still to come are about the other logbook's QSOs
   openLogPath_ = path;
   settings_.logDbPath = path;
   settings_.save();
