@@ -581,6 +581,10 @@ GtkWidget* MainWindow::buildLogRow() {
   GtkWidget* clrBtn = gtk_button_new_with_label("Clear");
   gtk_actionable_set_action_name(GTK_ACTIONABLE(clrBtn), "win.clear-qso");
   gtk_box_append(GTK_BOX(row), clrBtn);
+  GtkWidget* bookBtn = gtk_button_new_with_label("Logbook");
+  gtk_actionable_set_action_name(GTK_ACTIONABLE(bookBtn), "win.logbook");
+  gtk_widget_set_tooltip_text(bookBtn, "Open the logbook window: search, correct or delete QSOs, and open or start another logbook file");
+  gtk_box_append(GTK_BOX(row), bookBtn);
   return row;
 }
 

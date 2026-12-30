@@ -113,6 +113,7 @@ Twelve buttons in two rows, tied to **F1–F12**. Click or press the key to run 
 | QSO count | Total QSOs in the logbook |
 | **Log QSO** | Logs the QSO (**Ctrl+L**) |
 | **Clear** | Clears the fields |
+| **Logbook** | Opens the [logbook window](logging.md#the-logbook-window) |
 
 ## Control row
 
