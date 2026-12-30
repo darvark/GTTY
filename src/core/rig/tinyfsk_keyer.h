@@ -81,16 +81,34 @@ class TinyFskKeyer {
     reqBaud_.store(p.baud);
     reqInvert_.store(invert);
     paramsVersion_.fetch_add(1);
+    wake();
   }
 
-  void start() { if (fd_ >= 0) active_.store(true); }   // key, and send what is queued
+  void start() {   // key, and send what is queued
+    if (fd_ >= 0) {
+      active_.store(true);
+      wake();
+    }
+  }
   // Send what is queued, then end the transmission.
-  void stop() { flush_.store(true); active_.store(false); }
+  // The window says so on every tick until the keyer is done, and that must stay: the keyer
+  // forgets the flush once it is idle, and text queued after that waits for the next stop().
+  // Only one that changes something wakes the thread.
+  void stop() {
+    bool wasFlushing = flush_.exchange(true);
+    bool wasActive = active_.exchange(false);
+    if (!wasFlushing || wasActive) wake();
+  }
   // Drop what has not gone out, in the queue and in the adapter. The adapter can only do
   // that by ending the transmission: it is started again if start() still holds.
   void cancel() {
-    { std::lock_guard<std::mutex> lk(mu_); queue_.clear(); }
+    {
+      std::lock_guard<std::mutex> lk(mu_);
+      queue_.clear();
+      pending_.store(inFlight_);
+    }
     abortReq_.store(true);
+    wake();
   }
   void abort() {   // cancel, and end the transmission at once
     active_.store(false);
@@ -103,26 +121,34 @@ class TinyFskKeyer {
 
   // One character of tinyFskText().
   bool sendChar(char c) {
-    std::lock_guard<std::mutex> lk(mu_);
-    if (queue_.size() >= kMaxQueue) return false;
-    queue_.push_back(c);
+    {
+      std::lock_guard<std::mutex> lk(mu_);
+      if (queue_.size() >= kMaxQueue) return false;
+      queue_.push_back(c);
+      pending_.store(queue_.size() + inFlight_);
+    }
+    wake();
     return true;
   }
   // Characters the adapter has not started to send.
-  size_t pending() const {
+  size_t pending() const { return pending_.load(); }
+  void clearQueue() {
     std::lock_guard<std::mutex> lk(mu_);
-    return queue_.size() + inFlight_;
+    queue_.clear();
+    pending_.store(inFlight_);
   }
-  void clearQueue() { std::lock_guard<std::mutex> lk(mu_); queue_.clear(); }
 
-  std::function<void(char)> onCharSent;  // from the keyer thread, as the character starts
+  std::function<void(char)> onCharSent;                 // from the keyer thread, as the character starts
+  std::function<void(const std::string&)> onCharsSent;  // batched version of onCharSent, if set
 
  private:
   static constexpr size_t kMaxQueue = 1 << 14;
   void loop();
+  void wake();   // the keyer thread out of its wait: something it waits on has changed
   void setError(const std::string& e) { std::lock_guard<std::mutex> lk(mu_); error_ = e; }
 
   int fd_ = -1;
+  int wakeRd_ = -1, wakeWr_ = -1;   // a pipe: wake() writes to it, the keyer thread waits on it
   std::string device_;
   std::thread thread_;
   std::atomic<bool> run_{false};
@@ -132,6 +158,7 @@ class TinyFskKeyer {
   std::atomic<bool> flush_{false};
   std::atomic<bool> busy_{false};
   std::atomic<bool> abortReq_{false};
+  std::atomic<size_t> pending_{0};
 
   std::atomic<double> reqBaud_{45.45};
   std::atomic<bool> reqInvert_{false};

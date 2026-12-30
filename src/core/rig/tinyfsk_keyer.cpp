@@ -74,9 +74,41 @@ bool readSome(int fd, std::string& out) {
   }
 }
 
-void waitReadable(int fd, int ms) {
-  pollfd p{fd, POLLIN, 0};
-  ::poll(&p, 1, ms);
+// Waits for the adapter to write something, for wake(), or for `ms` (-1: for as long as it
+// takes). `wakeFd` is the reading end of the keyer's pipe, and is emptied here: whoever
+// waits looks at everything a wake can be about afterwards.
+void waitEvent(int fd, int wakeFd, int ms) {
+  pollfd fds[2];
+  nfds_t nfds = 0;
+  if (fd >= 0) fds[nfds++] = {fd, POLLIN, 0};
+  if (wakeFd >= 0) fds[nfds++] = {wakeFd, POLLIN, 0};
+  if (nfds == 0) return;
+  if (::poll(fds, nfds, ms) > 0 && wakeFd >= 0) {
+    const pollfd& wf = fds[nfds - 1];
+    if (wf.revents & POLLIN) {
+      char buf[64];
+      while (::read(wakeFd, buf, sizeof buf) > 0) {}
+    }
+  }
+}
+
+// A pipe rather than an eventfd, which only Linux has. Both ends must not block: a full
+// pipe already holds a wake, and an empty one has been read out.
+bool openWakePipe(int fds[2]) {
+  if (::pipe(fds) != 0) return false;
+  for (int i = 0; i < 2; ++i) {
+    int fl = ::fcntl(fds[i], F_GETFL);
+    int fdfl = ::fcntl(fds[i], F_GETFD);
+    if (fl < 0 || fdfl < 0 || ::fcntl(fds[i], F_SETFL, fl | O_NONBLOCK) < 0 ||
+        ::fcntl(fds[i], F_SETFD, fdfl | FD_CLOEXEC) < 0) {
+      int e = errno;
+      ::close(fds[0]);
+      ::close(fds[1]);
+      errno = e;
+      return false;
+    }
+  }
+  return true;
 }
 
 char baudConfigChar(double baud) {
@@ -173,11 +205,20 @@ bool TinyFskKeyer::open(const std::string& device, const RttyParams& p,
     return false;
   }
 
+  int wakeFds[2];
+  if (!openWakePipe(wakeFds)) {
+    err = device + ": " + std::strerror(errno);
+    ::close(fd);
+    return false;
+  }
+
   // Opening the port raises DTR, which resets an Arduino; some adapters want it held.
   int dtr = TIOCM_DTR;
   ::ioctl(fd, TIOCMBIS, &dtr);
 
   fd_ = fd;
+  wakeRd_ = wakeFds[0];
+  wakeWr_ = wakeFds[1];
   device_ = device;
   abortReq_.store(false);
   active_.store(false);
@@ -185,6 +226,7 @@ bool TinyFskKeyer::open(const std::string& device, const RttyParams& p,
   busy_.store(false);
   ready_.store(false);
   failed_.store(false);
+  pending_.store(0);
   {
     std::lock_guard<std::mutex> lk(mu_);
     queue_.clear();
@@ -201,14 +243,27 @@ bool TinyFskKeyer::open(const std::string& device, const RttyParams& p,
   return true;
 }
 
+void TinyFskKeyer::wake() {
+  if (wakeWr_ >= 0) {
+    const char one = 1;
+    ssize_t r = ::write(wakeWr_, &one, 1);
+    (void)r;
+  }
+}
+
 void TinyFskKeyer::close() {
   if (run_.exchange(false)) {
+    wake();
     if (thread_.joinable()) thread_.join();
   }
   active_.store(false);
   flush_.store(false);
   busy_.store(false);
   ready_.store(false);
+  for (int* w : {&wakeRd_, &wakeWr_}) {
+    if (*w >= 0) ::close(*w);
+    *w = -1;
+  }
   if (fd_ >= 0) {
     ::close(fd_);
     fd_ = -1;
@@ -244,15 +299,21 @@ void TinyFskKeyer::loop() {
   // A '~' command, and the settings the adapter reports in answer to it.
   auto command = [&](char c, int waitMs = kReplyWaitMs) -> std::optional<AdapterConfig> {
     rx.clear();
+    size_t scannedLen = 0;
     const char cmd[2] = {'~', c};
     if (!put(cmd, 2)) return std::nullopt;
     auto until = Clock::now() + Ms(waitMs);
     while (run_.load() && Clock::now() < until) {
-      waitReadable(fd_, 20);
+      int rem = static_cast<int>(std::chrono::duration_cast<Ms>(until - Clock::now()).count());
+      if (rem > 0) waitEvent(fd_, wakeRd_, std::min(rem, 50));
+      if (!run_.load()) return std::nullopt;
       if (!get()) return std::nullopt;
-      if (auto cfg = parseConfig(rx)) {
-        talks = true;
-        return cfg;
+      if (rx.size() > scannedLen) {
+        scannedLen = rx.size();
+        if (auto cfg = parseConfig(rx)) {
+          talks = true;
+          return cfg;
+        }
       }
     }
     return std::nullopt;
@@ -287,7 +348,9 @@ void TinyFskKeyer::loop() {
 
   // The adapter starting up, if opening the port has reset it.
   for (auto until = Clock::now() + Ms(kBootWaitMs); run_.load() && Clock::now() < until;) {
-    waitReadable(fd_, 20);
+    int rem = static_cast<int>(std::chrono::duration_cast<Ms>(until - Clock::now()).count());
+    if (rem > 0) waitEvent(fd_, wakeRd_, std::min(rem, 50));
+    if (!run_.load()) break;
     if (!get()) break;
     if (rx.find("cmd:") != std::string::npos) {
       talks = true;
@@ -306,18 +369,35 @@ void TinyFskKeyer::loop() {
   Clock::time_point nextFree, endWritten;
   ShiftModel shifts;
   std::string tail;            // the last of what the adapter wrote that was not an echo
+  std::string echoed;          // started since the last onCharsSent
+  std::string txBuf;           // what one pass of the loop writes to the adapter, in one write
+  txBuf.reserve(kWindow + 2);
 
   auto startedOne = [&] {
     char c = flight.front().ch;
     flight.pop_front();
     ++started;
-    { std::lock_guard<std::mutex> lk(mu_); if (inFlight_ > 0) --inFlight_; }
-    if (onCharSent) onCharSent(c);
+    {
+      std::lock_guard<std::mutex> lk(mu_);
+      if (inFlight_ > 0) --inFlight_;
+      pending_.store(queue_.size() + inFlight_);
+    }
+    echoed.push_back(c);
+  };
+  auto flushEchoes = [&] {
+    if (echoed.empty()) return;
+    if (onCharsSent) {
+      onCharsSent(echoed);
+    } else if (onCharSent) {
+      for (char c : echoed) onCharSent(c);
+    }
+    echoed.clear();
   };
   auto dropFlight = [&] {
     flight.clear();
     std::lock_guard<std::mutex> lk(mu_);
     inFlight_ = 0;
+    pending_.store(queue_.size());
   };
   auto queueEmpty = [&] { std::lock_guard<std::mutex> lk(mu_); return queue_.empty(); };
 
@@ -328,11 +408,15 @@ void TinyFskKeyer::loop() {
       // Nothing more can be sent: what waits must not hold a transmission open.
       abortReq_.store(false);
       dropFlight();
-      { std::lock_guard<std::mutex> lk(mu_); queue_.clear(); }
+      {
+        std::lock_guard<std::mutex> lk(mu_);
+        queue_.clear();
+        pending_.store(0);
+      }
       txOpen = ending = false;
       busy_.store(false);
       ready_.store(true);
-      std::this_thread::sleep_for(Ms(20));
+      waitEvent(-1, wakeRd_, -1);
       continue;
     }
 
@@ -344,7 +428,8 @@ void TinyFskKeyer::loop() {
         // that it is not taken for the end of the transmission that comes next.
         for (auto until = Clock::now() + Ms(kAbortWaitMs);
              run_.load() && Clock::now() < until && rx.find("cmd:") == std::string::npos;) {
-          waitReadable(fd_, 5);
+          int rem = static_cast<int>(std::chrono::duration_cast<Ms>(until - Clock::now()).count());
+          if (rem > 0) waitEvent(fd_, wakeRd_, std::min(rem, 20));
           if (!get()) break;
         }
       }
@@ -374,6 +459,7 @@ void TinyFskKeyer::loop() {
     rx.clear();
 
     auto now = Clock::now();
+    txBuf.clear();
     if (!txOpen) {
       int version = paramsVersion_.load();
       if (version != lastVersion) {
@@ -386,12 +472,11 @@ void TinyFskKeyer::loop() {
       if (!want) {
         if (!active_.load()) flush_.store(false);
         busy_.store(false);
-        waitReadable(fd_, 10);
+        waitEvent(fd_, wakeRd_, -1);
         continue;
       }
       busy_.store(true);
-      static constexpr char kStart = '[';
-      if (!put(&kStart, 1)) continue;
+      txBuf.push_back('[');
       txOpen = true;
       ending = sawEnd = false;
       started = echoes = 0;
@@ -401,32 +486,37 @@ void TinyFskKeyer::loop() {
     }
 
     if (!ending) {
-      while (flight.size() < kWindow && !abortReq_.load()) {
-        char c;
+      if (flight.size() < kWindow && !abortReq_.load()) {
+        size_t need = kWindow - flight.size();
+        size_t startIdx = txBuf.size();
         {
           std::lock_guard<std::mutex> lk(mu_);
-          if (queue_.empty()) break;
-          c = queue_.front();
-          queue_.pop_front();
-          ++inFlight_;
+          while (need-- > 0 && !queue_.empty()) {
+            txBuf.push_back(queue_.front());
+            queue_.pop_front();
+            ++inFlight_;
+          }
         }
-        if (!put(&c, 1)) break;
-        auto start = std::max(nextFree, Clock::now());
-        // A code: a start bit, five data bits, a stop bit and a half.
-        nextFree = start + std::chrono::duration_cast<Clock::duration>(
-                               std::chrono::duration<double>(shifts.codes(c) * 7.5 / adapterBaud));
-        flight.push_back({c, start, nextFree});
+        auto t = Clock::now();
+        for (size_t i = startIdx; i < txBuf.size(); ++i) {
+          char c = txBuf[i];
+          auto start = std::max(nextFree, t);
+          // A code: a start bit, five data bits, a stop bit and a half.
+          nextFree = start + std::chrono::duration_cast<Clock::duration>(
+                                 std::chrono::duration<double>(shifts.codes(c) * 7.5 / adapterBaud));
+          flight.push_back({c, start, nextFree});
+        }
       }
       if (!active_.load() && queueEmpty() && !abortReq_.load() && !failed_.load()) {
-        static constexpr char kEnd = ']';
-        if (put(&kEnd, 1)) {
-          ending = true;
-          sawEnd = false;
-          tail.clear();
-          endWritten = Clock::now();
-        }
+        txBuf.push_back(']');
+        ending = true;
+        sawEnd = false;
+        tail.clear();
+        endWritten = Clock::now();
       }
     }
+
+    if (!txBuf.empty()) put(txBuf.data(), txBuf.size());
 
     // Characters the adapter has not reported: by the clock if it reports nothing, and
     // given up on if it does and this one is long overdue.
@@ -434,13 +524,25 @@ void TinyFskKeyer::loop() {
     while (!flight.empty() &&
            now >= (talks ? flight.front().end + Ms(kEchoGraceMs) : flight.front().start))
       startedOne();
+    flushEchoes();
 
     if (ending && flight.empty() &&
         (sawEnd || now >= std::max(nextFree, endWritten) + Ms(talks ? kEndGraceMs : kSilentEndMs))) {
       txOpen = ending = false;
       continue;
     }
-    waitReadable(fd_, 5);
+
+    int waitMs = -1;
+    if (!flight.empty()) {
+      auto due = talks ? flight.front().end + Ms(kEchoGraceMs) : flight.front().start;
+      auto diff = std::chrono::duration_cast<Ms>(due - now).count() + 1;
+      waitMs = static_cast<int>(std::clamp<long long>(diff, 1, 50));
+    } else if (ending) {
+      auto due = std::max(nextFree, endWritten) + Ms(talks ? kEndGraceMs : kSilentEndMs);
+      auto diff = std::chrono::duration_cast<Ms>(due - now).count() + 1;
+      waitMs = static_cast<int>(std::clamp<long long>(diff, 1, 50));
+    }
+    waitEvent(fd_, wakeRd_, waitMs);
   }
 
   // Closed while transmitting: the adapter must not go on with what it has buffered.

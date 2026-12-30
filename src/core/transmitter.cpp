@@ -62,8 +62,8 @@ bool Transmitter::configure(const TxConfig& cfg, const RttyParams& params, std::
       tinyfsk_->setParams(params_, cfg_.fskInvert);
     } else {
       tinyfsk_ = std::make_unique<TinyFskKeyer>();
-      tinyfsk_->onCharSent = [this](char c) {
-        if (events_) events_->push(TxEchoEvent{std::string(1, c)});
+      tinyfsk_->onCharsSent = [this](const std::string& s) {
+        if (events_) events_->push(TxEchoEvent{s});
       };
       if (!tinyfsk_->open(cfg_.fskDevice, params_, cfg_.fskInvert, err)) {
         tinyfsk_.reset();
@@ -553,6 +553,7 @@ void Transmitter::tick() {
       }
       case TxConfig::Method::TinyFsk: {
         // The adapter ends the transmission itself when its buffer has run out, and says so.
+        // Told on every tick: text queued once the keyer has gone idle goes out as well.
         if (tinyfsk_) tinyfsk_->stop();
         done = !tinyfsk_ || (tinyfsk_->pending() == 0 && !tinyfsk_->busy());
         break;
