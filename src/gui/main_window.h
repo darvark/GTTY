@@ -173,6 +173,7 @@ class MainWindow {
   void sendKeyToNot1mm(const std::string& keyName) const;
   void applyOtherShift();                                          // menu item: rewrite the word in the pane
   void openLogDialog();
+  void switchLogbook(const std::string& path);
   void exportAdif();
   void exportCabrillo();
   static void onCabrilloSaved(GObject* src, GAsyncResult* res, gpointer p);

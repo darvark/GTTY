@@ -63,7 +63,9 @@ enum class Col {
 struct LogDialogState {
   GtkWidget* window = nullptr;
   Logbook* log = nullptr;
+  std::string dbPath;
   std::function<void()> onChanged;
+  std::function<void(const std::string&)> onSwitchLogbook;
 
   GtkWidget* searchEntry = nullptr;
   GtkWidget* countLabel = nullptr;
@@ -374,16 +376,74 @@ GtkWidget* addCompactField(GtkGrid* grid, int col, int row, const char* label,
   return entry;
 }
 
+void updateTitle(LogDialogState* st) {
+  if (st->dbPath.empty()) {
+    gtk_window_set_title(GTK_WINDOW(st->window), "Logbook");
+    return;
+  }
+  gchar* base = g_path_get_basename(st->dbPath.c_str());
+  gtk_window_set_title(GTK_WINDOW(st->window), (std::string("Logbook — ") + base).c_str());
+  g_free(base);
+}
+
+void setInitialFolder(GtkFileDialog* d, const std::string& dbPath) {
+  if (dbPath.empty()) return;
+  gchar* dir = g_path_get_dirname(dbPath.c_str());
+  GFile* folder = g_file_new_for_path(dir);
+  gtk_file_dialog_set_initial_folder(d, folder);
+  g_object_unref(folder);
+  g_free(dir);
+}
+
+void onOpenLogbookClicked(GtkButton*, gpointer p) {
+  auto* st = static_cast<LogDialogState*>(p);
+  GtkFileDialog* d = gtk_file_dialog_new();
+  gtk_file_dialog_set_title(d, "Open Logbook");
+  setInitialFolder(d, st->dbPath);
+  gtk_file_dialog_open(d, GTK_WINDOW(st->window), nullptr, +[](GObject* src, GAsyncResult* res, gpointer data) {
+    auto* s = static_cast<LogDialogState*>(data);
+    GError* err = nullptr;
+    GFile* f = gtk_file_dialog_open_finish(GTK_FILE_DIALOG(src), res, &err);
+    if (!f) { if (err) g_error_free(err); return; }
+    gchar* path = g_file_get_path(f);
+    if (path && s->onSwitchLogbook) s->onSwitchLogbook(path);
+    g_free(path);
+    g_object_unref(f);
+  }, st);
+}
+
+void onNewLogbookClicked(GtkButton*, gpointer p) {
+  auto* st = static_cast<LogDialogState*>(p);
+  GtkFileDialog* d = gtk_file_dialog_new();
+  gtk_file_dialog_set_title(d, "New Logbook");
+  setInitialFolder(d, st->dbPath);
+  gtk_file_dialog_set_initial_name(d, "contest.sqlite");
+  gtk_file_dialog_save(d, GTK_WINDOW(st->window), nullptr, +[](GObject* src, GAsyncResult* res, gpointer data) {
+    auto* s = static_cast<LogDialogState*>(data);
+    GError* err = nullptr;
+    GFile* f = gtk_file_dialog_save_finish(GTK_FILE_DIALOG(src), res, &err);
+    if (!f) { if (err) g_error_free(err); return; }
+    gchar* path = g_file_get_path(f);
+    if (path && s->onSwitchLogbook) s->onSwitchLogbook(path);
+    g_free(path);
+    g_object_unref(f);
+  }, st);
+}
+
 }  // namespace
 
-GtkWidget* showLogDialog(GtkWidget* parent, Logbook& log, std::function<void()> onChanged) {
+GtkWidget* showLogDialog(GtkWidget* parent, Logbook& log, const std::string& dbPath,
+                         std::function<void()> onChanged,
+                         std::function<void(const std::string&)> onSwitchLogbook) {
   auto* st = new LogDialogState();
   st->log = &log;
+  st->dbPath = dbPath;
   st->onChanged = std::move(onChanged);
+  st->onSwitchLogbook = std::move(onSwitchLogbook);
 
   GtkWidget* win = adw_window_new();
   st->window = win;
-  gtk_window_set_title(GTK_WINDOW(win), "Logbook");
+  updateTitle(st);
   gtk_window_set_default_size(GTK_WINDOW(win), 1040, 620);
   if (parent) gtk_window_set_transient_for(GTK_WINDOW(win), GTK_WINDOW(parent));
   g_object_set_data_full(G_OBJECT(win), "log-dialog-state", st, +[](gpointer p) {
@@ -395,8 +455,18 @@ GtkWidget* showLogDialog(GtkWidget* parent, Logbook& log, std::function<void()> 
   st->searchEntry = gtk_search_entry_new();
   gtk_search_entry_set_placeholder_text(GTK_SEARCH_ENTRY(st->searchEntry),
                                         "Search call, band, mode, contest, grid, comment…");
-  gtk_widget_set_size_request(st->searchEntry, 340, -1);
+  gtk_widget_set_size_request(st->searchEntry, 320, -1);
   adw_header_bar_pack_start(ADW_HEADER_BAR(header), st->searchEntry);
+
+  GtkWidget* openBtn = gtk_button_new_with_label("Open…");
+  gtk_widget_set_tooltip_text(openBtn, "Switch to an existing logbook database");
+  g_signal_connect(openBtn, "clicked", G_CALLBACK(onOpenLogbookClicked), st);
+  adw_header_bar_pack_start(ADW_HEADER_BAR(header), openBtn);
+
+  GtkWidget* newBtn = gtk_button_new_with_label("New…");
+  gtk_widget_set_tooltip_text(newBtn, "Create a new separate logbook database (e.g. for a contest)");
+  g_signal_connect(newBtn, "clicked", G_CALLBACK(onNewLogbookClicked), st);
+  adw_header_bar_pack_start(ADW_HEADER_BAR(header), newBtn);
 
   st->countLabel = gtk_label_new("");
   gtk_widget_add_css_class(st->countLabel, "dim-label");
@@ -501,10 +571,16 @@ GtkWidget* showLogDialog(GtkWidget* parent, Logbook& log, std::function<void()> 
   return win;
 }
 
-void refreshLogDialog(GtkWidget* win) {
+void refreshLogDialog(GtkWidget* win, const std::string& dbPath) {
   if (!win) return;
   auto* st = static_cast<LogDialogState*>(g_object_get_data(G_OBJECT(win), "log-dialog-state"));
-  if (st) reloadList(st);
+  if (!st) return;
+  if (!dbPath.empty()) {
+    st->dbPath = dbPath;
+    st->selectedId = 0;
+    updateTitle(st);
+  }
+  reloadList(st);
 }
 
 }  // namespace gtty

@@ -348,6 +348,31 @@ void MainWindow::clearQsoFields() {
   gtk_editable_set_text(GTK_EDITABLE(nameEntry_), "");
 }
 
+void MainWindow::switchLogbook(const std::string& path) {
+  if (path.empty() || path == openLogPath_) return;
+  log_.close();
+  std::string err;
+  if (!log_.open(path, err)) {
+    toast("Logbook: " + err);
+    if (!openLogPath_.empty()) {
+      std::string dummy;
+      log_.open(openLogPath_, dummy);
+    }
+    return;
+  }
+  openLogPath_ = path;
+  settings_.logDbPath = path;
+  settings_.save();
+  updateQsoCount();
+  updateDupe();
+  bandMapDirty_ = true;
+  openN1mm();
+  refreshLogDialog(logWindow_, openLogPath_);
+  gchar* base = g_path_get_basename(path.c_str());
+  toast(std::string("Logbook: ") + base);
+  g_free(base);
+}
+
 void MainWindow::openLogDialog() {
   if (!log_.isOpen()) {
     toast("Logbook is not open");
@@ -357,11 +382,14 @@ void MainWindow::openLogDialog() {
     gtk_window_present(GTK_WINDOW(logWindow_));
     return;
   }
-  logWindow_ = showLogDialog(window_, log_, [this] {
-    updateQsoCount();
-    updateDupe();
-    bandMapDirty_ = true;
-  });
+  logWindow_ = showLogDialog(
+      window_, log_, openLogPath_,
+      [this] {
+        updateQsoCount();
+        updateDupe();
+        bandMapDirty_ = true;
+      },
+      [this](const std::string& path) { switchLogbook(path); });
   g_signal_connect(logWindow_, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer p) {
     static_cast<MainWindow*>(p)->logWindow_ = nullptr;
   }), this);

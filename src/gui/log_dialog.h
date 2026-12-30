@@ -4,6 +4,7 @@
 #include <adwaita.h>
 
 #include <functional>
+#include <string>
 
 #include "core/log/logbook.h"
 
@@ -11,9 +12,12 @@ namespace gtty {
 
 // Shows (or raises) the non-modal logbook viewer and editor window.
 // `onChanged` runs after a QSO is updated or deleted.
-GtkWidget* showLogDialog(GtkWidget* parent, Logbook& log, std::function<void()> onChanged);
+// `onSwitchLogbook` runs when the user selects or creates another SQLite logbook file.
+GtkWidget* showLogDialog(GtkWidget* parent, Logbook& log, const std::string& dbPath,
+                         std::function<void()> onChanged,
+                         std::function<void(const std::string&)> onSwitchLogbook);
 
-// Reloads the QSO list in an open logbook window (e.g. after logging a new QSO).
-void refreshLogDialog(GtkWidget* win);
+// Reloads the QSO list and updates the displayed logbook path in an open logbook window.
+void refreshLogDialog(GtkWidget* win, const std::string& dbPath = "");
 
 }  // namespace gtty

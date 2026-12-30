@@ -31,7 +31,7 @@ MainWindow::MainWindow(AdwApplication* app)
   loadCountryFile();
   log_.setContest(settings_.contestId, settings_.contestSince);
   updateQsoCount();
-  refreshLogDialog(logWindow_);
+  refreshLogDialog(logWindow_, openLogPath_);
 
   openRadioDecoder();   // before the keyer and the PTT port: see RigDecodePort
   openAudio();
@@ -998,7 +998,7 @@ void MainWindow::applySettings() {
   // The contest decides what a dupe is and which QSOs the count names.
   log_.setContest(settings_.contestId, settings_.contestSince);
   updateQsoCount();
-  refreshLogDialog(logWindow_);
+  refreshLogDialog(logWindow_, openLogPath_);
   updateDupe();
   bandMapDirty_ = true;
   if (!settings_.scpPath.empty()) scp_.load(settings_.scpPath, err);
