@@ -9,11 +9,18 @@ namespace gtty {
 
 void MainWindow::startTx() {
   if (tx_.transmitting() && !tx_.stopping()) return;
-  if (audioMode() && !tx_.transmitting()) {
-    // PSK and Olivia are audio whatever RTTY is keyed with: without an output device nothing goes out.
+  if (cwKeyer() && !tx_.transmitting()) {
+    if (cwViaRig() && !rigState_.connected) { toast("CW through the rig's keyer needs the rig connected (Preferences → Rig); without one, send an audio tone (Preferences → Transmit → CW)"); return; }
+    if (rigModeWrongForKeyer() && !keyerModeWarned_) {
+      keyerModeWarned_ = true;   // once: the header keeps saying it
+      toast("A keyer keys the rig in CW: set CW on the rig or as the rig mode on TX, or send an audio tone (Preferences → Transmit → CW)");
+    }
+  }
+  if (sendsAudio() && !tx_.transmitting()) {
+    // PSK, Olivia and the CW tone are audio whatever RTTY is keyed with: without an output device nothing goes out.
     if (!engine_.outputOpen()) { toast(std::string(modeName()) + " needs an audio output device (Preferences → Audio)"); return; }
     if (rigModeWrongForPsk())
-      toast("The rig is in " + rigState_.mode + ", which takes no audio: set a sideband or data mode, or a rig mode on TX for PSK and Olivia in Preferences → Transmit");
+      toast("The rig is in " + rigState_.mode + ", which takes no audio: set a sideband or data mode, or a rig mode on TX for " + (cw() ? "CW" : "PSK and Olivia") + " in Preferences → Transmit");
     else warnKeyingOnce();
     tx_.setAudioReverse(audioLowerSideband(true));
   }
@@ -24,7 +31,7 @@ void MainWindow::startTx() {
   RttyParams p = activeRtty();
   if (settings_.netTx) p.markFreq += primaryAfc_;
   tx_.setParams(p);
-  tx_.setPskCarrier(settings_.pskCarrierHz + (settings_.netTx ? primaryAfc_ : 0.0));
+  tx_.setPskCarrier(carrierHz() + (settings_.netTx ? primaryAfc_ : 0.0));
   txSentAny_ = false;
   txEmptySince_ = 0;
   tx_.startTx();
@@ -132,6 +139,12 @@ void MainWindow::runMacro(int idx) {
   ctx_.mode = modeName();
   // In a contest <XCHG> is its exchange; outside one it is what a logger set, if any.
   if (!settings_.contestId.empty()) ctx_.exchSent = sentExchange(ctx_.serial);
+  // An exchange macro without an exchange would send the report and nothing after it.
+  if (ctx_.exchSent.empty()) {
+    std::string tags = upper(activeMacros()[idx].text);
+    if (tags.find("<XCHG>") != std::string::npos || tags.find("<XOUT>") != std::string::npos)
+      toast("No exchange to send: choose the contest and its exchange in Preferences → Contest");
+  }
   for (const auto& a : expandMacro(activeMacros()[idx].text, ctx_)) {
     switch (a.type) {
       case MacroAction::Type::Text: insertTxText(a.text); break;
@@ -219,6 +232,7 @@ gboolean MainWindow::onShortcut(GtkWidget*, GVariant* args, gpointer p) {
 }
 
 void MainWindow::sendCwId() {
+  if (cw()) { toast("CW ID: not sent in CW, where the call is in the text"); return; }
   if (settings_.tx.cwIdText.empty() && settings_.myCall.empty()) { toast("CW ID: set your callsign in Preferences → Station"); return; }
   if (tx_.config().method != TxConfig::Method::Afsk && !settings_.tx.pttViaRig && !rig_.ownsPttLine())
     toast("CW ID with FSK keying needs PTT through the rig or on a serial line");
@@ -226,12 +240,13 @@ void MainWindow::sendCwId() {
 }
 
 void MainWindow::startTune() {
+  if (cwViaRig()) { toast("Tune is not available with the rig's CW keyer: use the rig's own tune"); return; }
   if (tx_.transmitting() && !tx_.tuning()) { toast("Stop transmitting first"); return; }
-  if (audioMode() && !engine_.outputOpen()) { toast(std::string(modeName()) + " needs an audio output device (Preferences → Audio)"); return; }
+  if (sendsAudio() && !engine_.outputOpen()) { toast(std::string(modeName()) + " needs an audio output device (Preferences → Audio)"); return; }
   RttyParams p = activeRtty();
   if (settings_.netTx) p.markFreq += primaryAfc_;
   tx_.setParams(p);
-  tx_.setPskCarrier(settings_.pskCarrierHz + (settings_.netTx ? primaryAfc_ : 0.0));
+  tx_.setPskCarrier(carrierHz() + (settings_.netTx ? primaryAfc_ : 0.0));
   if (!tx_.startTune()) toast("Tune failed");
 }
 

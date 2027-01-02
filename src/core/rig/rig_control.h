@@ -176,8 +176,24 @@ class RigControl {
   bool hasIfShift() const;
   // Sends text through the rig's own keyer (Hamlib rig_send_morse). In RTTY/FSK
   // mode on Elecraft K3/K4/KX3 and Kenwood TS-890 this keys FSK directly.
-  bool sendText(const std::string& text);
-  bool stopText();
+  // In CW it sends Morse at the keyer's speed.
+  virtual bool sendText(const std::string& text);
+  virtual bool stopText();
+  // The speed of the rig's CW keyer in words a minute (RIG_LEVEL_KEYSPD). keySpeed()
+  // returns 0 when the rig does not tell.
+  virtual bool setKeySpeed(int wpm);
+  virtual int keySpeed();
+  // The rig's keyer is a message memory that is written and then played (Yaesu FT-710:
+  // KM1 and KY01, where Hamlib 4.6 sends a KY6 the rig refuses). Such a keyer takes one
+  // message of kKeyerMessageMax characters at a time and not the next before it has
+  // finished, and keys the transmitter itself through break-in: the rig's CAT PTT is a
+  // key-down in CW, a bare carrier.
+  virtual bool keyerPlaysMessages() const;
+  static constexpr size_t kKeyerMessageMax = 50;
+  // CW break-in (RIG_FUNC_FBKIN). breakIn() is 1 for on, 0 for off, -1 when the rig does
+  // not tell.
+  virtual bool setBreakIn(bool on);
+  virtual int breakIn();
 
   std::function<void(const RigState&)> onState;  // called from the poller thread
 
@@ -187,6 +203,7 @@ class RigControl {
   void readIfShift();   // with mu_ held
 
   void closeRig();
+  bool sendRaw(const std::string& cmd);   // with mu_ held
 
   s_rig* rig_ = nullptr;
   SerialPtt pttPort_;

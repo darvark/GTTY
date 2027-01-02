@@ -15,6 +15,7 @@ nav_order: 16
 | **Esc** | Abort: drop PTT at once and clear the transmit pane |
 | **Ctrl+L** | Log the QSO |
 | **Ctrl+K** | Clear the receive and transmit text |
+| **Ctrl+B** | CW: zero beat the strongest station near the cursor (see [CW](tuning.md#cw)) |
 | **Ctrl+M** | Modem-only view: hide or show the band buttons, macros and log row |
 | **Ctrl+,** | Preferences |
 | **Ctrl+F1** | Open this manual in a browser |
@@ -68,12 +69,12 @@ nav_order: 16
 | **Rig** | Hamlib model, device, speed; PTT method and device, poll interval; filter width on connect; dial frequency without rig |
 | **RTTY** | Baud, tone preset, mark and space tones, follow the rig's sideband, stop bits; character set, unshift on space; AFC range, experimental spectral AFC acquisition, experimental adaptive interference filter, Net |
 | **Decoders** | Per engine: enabled, pane, vote, mode and custom values; best-guess pane and whether it sits below (default) or above the engine panes; Skimmer, channel step and callsigns on the waterfall; the radio's built-in decoder (serial device and speed) |
-| **Transmit** | Keying method, FSK device and polarity, diddle, line wrap, word mode, AFSK level; PTT through rig, rig mode on TX, LTRS preamble, PTT lead; for PSK, Olivia and Contestia their audio level, rig mode on TX, PSK preamble and postamble, Olivia edge tones; Auto RX and delay, clear TX pane; Auto CQ interval and macro; TX monitor level; CW ID; Tune time-out |
+| **Transmit** | Keying method, FSK device and polarity, diddle, line wrap, word mode, AFSK level; PTT through rig, rig mode on TX, LTRS preamble, PTT lead; for PSK, Olivia and Contestia their audio level, rig mode on TX, PSK preamble and postamble, Olivia edge tones; for CW its keying (the rig's keyer, an audio tone or a K1EL WinKeyer and its serial port), speed and rig mode on TX; Auto RX and delay, clear TX pane; Auto CQ interval and macro; TX monitor level; CW ID; Tune time-out |
 | **Station** | Callsign, name, QTH, grid; logbook, SCP and country file paths; waterfall range and direction; RTTY tuning scope (oscilloscope or lines); font size; timestamps; session file; modem-only view; sidebar on the left; appearance |
 | **Cluster** | Host, port, login, commands; only spots of the mode in use, this band, maximum age |
 | **Callbook** | Service, username, password, auto-fill |
 | **Online logs** | For LoTW, QRZ.com, Wavelog and World Radio League each: upload off, as logged or on request; TQSL program and Station Location; QRZ.com logbook API key; Wavelog address, station location ID and token; World Radio League API key and logbook |
-| **Bands** | Dial frequency per band button, for RTTY, for PSK, and for Olivia and Contestia |
+| **Bands** | Dial frequency per band button, for RTTY, for PSK, for Olivia and Contestia, and for CW |
 | **Contest** | The contest (its Cabrillo name), the exchange you send and the date its QSOs count from; the header of the Cabrillo log: location, categories, club, operators, name, address |
 | **Integration** | WSJT-X UDP (GridTracker, QLog, KLog, Wavelog) host, port and what to exchange; XML-RPC bind address and port; send RX clicks to Not1MM (xdotool, X11 only); logbook server (fllog, QLog) host and port; Xlog host and port; N1MM Logger+ UDP broadcasts host, port and what to send; skimmer spot feed bind address and port; PSK Reporter |
 
@@ -97,6 +98,8 @@ nav_order: 16
 | Auto CQ | F1 every 5 s |
 | Tune time-out | 10 s |
 | CW ID | Off, 20 WPM, mark tone |
+| CW (receive) | Tone 700 Hz (`[cw] tone`); AFC takes a station within 50 Hz |
+| CW (transmit) | The rig's keyer over CAT, 20 WPM, rig mode left as it is (`[tx] cw_method`: `rig`, `audio` or `winkeyer`; `cw_keyer_device`, `cw_wpm`, `cw_tx_mode`) |
 | Waterfall | 300–3000 Hz, follows the rig's sideband |
 | Font size | 12 px |
 | Manual dial | 14080 kHz |

@@ -10,6 +10,7 @@ This file has no front matter on purpose: `tools/build_wiki.py` and
 
 ## 1. Open issues
 
+- [x] **#157 CW receive decoder** (2026-12-31, `feat/cw-receive`): section 10.
 - [ ] **#60 Wideband IQ source** (PipeWire IQ, SoapySDR, TCI) for the spectrum
       and the Skimmer. The only issue open on GitHub; not started.
 - [x] #35, #31, #7, #14 and the umbrella #6 are closed on GitHub. What they
@@ -494,3 +495,47 @@ Open:
 - [ ] **An Olivia Skimmer** is not planned: the modes are too many to try at once.
 - [ ] **Band frequencies** are from published lists (2026-12), not from
       listening; 40 m differs by region (7.0715 here, 7.0385 also used).
+
+## 10. CW
+
+From issue #157 (2026-12-31, `feat/cw-receive`): the Mode
+control's **CW**, decoded by the engine of cwsweep (`src/core/modem/cwsweep`,
+its commit `7e9bd9f`) behind `CwDemod`, which prints the station nearest the
+cursor. With it: a tone setting and band frequencies of its own, speed in the
+AFC readout, sending through the rig's keyer over CAT, a K1EL WinKeyer or as a keyed audio tone, ADIF and Cabrillo
+`CW`, the cluster filter, fldigi's modem name and number, `gtty-cli --cw`
+(decode, listen, and a test signal from encode). On simulated signals only.
+
+- [ ] **On the air.** Nothing of it has been tried on a receiver: hand-sent
+      CW, a contest pile-up, a narrow CW filter, the rig in CW against a
+      sideband for the logged frequency (section 7's kind of item).
+- [ ] **The rig's pitch.** With the rig in CW the logged frequency takes the
+      *Tone* setting for the rig's CW pitch. Hamlib can read the pitch of many
+      rigs (`RIG_LEVEL_CWPITCH`); read it instead of asking.
+- [ ] **CW Skimmer.** The engine reads every station in the passband already;
+      only the one under the cursor is printed. The others, with the
+      callsigns cwsweep's `callsign.cpp` finds, belong in the Skimmer list, on
+      the waterfall and in the spot feed.
+- [x] **A tuning display** in place of the empty scope: the keying envelope of
+      the station being read (`CwKeyScope`, `XyScope::Mode::Keying`), with
+      Speed and Pitch controls under it.
+- [ ] **The scope from the decoder**: its dits and dahs as the engine decides
+      them, in place of a circuit of the scope's own.
+- [x] **Sending CW**: through the rig's keyer over CAT (Hamlib `send_morse`),
+      a K1EL WinKeyer (`WinKeyer`, asked for in #157), or as a keyed audio
+      tone (`CwModulator`).
+- [ ] **Sending on the air.** None of them has keyed a transmitter, and the
+      WinKeyer code has met only the simulator written from K1EL's manual
+      (`tests/winkeyer_sim.h`). The keyer's
+      pacing is counted, not read from the rig: Hamlib's `rig_wait_morse`
+      or the rig's buffer state would say when it has finished.
+- [ ] **The WinKeyer on Windows** (`winkeyer_win.cpp` is a stub, as
+      TinyFSK's is), its paddle mode, sidetone, weight and PTT lead and tail
+      as settings, and following its speed pot.
+- [ ] **A key line on DTR or RTS.**
+- [ ] **Prosigns in sent text** (`<AR>`, `<SK>`, `<KN>`), as the decoder
+      prints them.
+- [ ] **One Morse table.** `cw.cpp` (the CW ID) and `cwsweep/morse.cpp` each
+      have their own; the CW ID's has no prosigns.
+- [ ] **Keeping `cwsweep/` in step** with cwsweep: the two differences are in
+      its README. Send `ChannelInfo::idleSec` upstream.
